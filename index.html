@@ -130,7 +130,7 @@
   .details-inner{padding:0 .9rem .9rem;}
   .catbreak{border-top:1px dashed var(--line); padding-top:.6rem; margin-top:.2rem;}
   .catline{display:flex; justify-content:space-between; gap:.5rem; padding:.2rem 0; font-size:13px;}
-  .catline.sub{padding-left:1rem; color:var(--ink-soft); font-size:12.5px;}
+  .catline.sub{padding-left:1.1rem; color:var(--ink-soft); font-size:12.5px;}
   .catline .amt{font-family:var(--font-mono); white-space:nowrap;}
   .toggle-entries-btn{
     width:100%; margin-top:.65rem; padding:.5rem .7rem; border:1px solid var(--line);
@@ -195,21 +195,31 @@
   .import-row{display:flex; gap:.5rem; align-items:center; margin-top:.5rem;}
   .danger-zone{margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--line); display:flex; flex-wrap:wrap; gap:.5rem;}
   .danger-zone button.del-btn{background:var(--red-bg); color:var(--red); border:1px solid var(--red);}
+
+  /* Δεντροειδής εμφάνιση κατηγοριών */
   .cat-manage-item{
     border:1px solid var(--line); border-radius:8px; padding:.55rem .65rem;
-    margin-bottom:.45rem; background:var(--paper-light);
+    margin-bottom:.5rem; background:var(--paper-light);
   }
-  .cat-manage-top{display:flex; justify-content:space-between; align-items:center; gap:.5rem; font-weight:600; font-size:13.5px;}
-  .cat-subs-list{display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.45rem;}
-  .sub-pill{
-    display:inline-flex; align-items:center; gap:.2rem; font-size:12px;
-    background:var(--card); border:1px solid var(--line); border-radius:6px;
-    padding:.18rem .4rem; color:var(--ink-soft);
+  .cat-manage-top{display:flex; justify-content:space-between; align-items:center; gap:.5rem; font-weight:700; font-size:13.5px;}
+  .cat-tree-branches{
+    margin-top:.45rem; margin-left:.45rem; padding-left:.75rem;
+    border-left:2px solid var(--gold); display:flex; flex-direction:column; gap:.32rem;
   }
+  .tree-branch{
+    display:flex; justify-content:space-between; align-items:center; gap:.4rem;
+    font-size:12.5px; background:var(--card); border:1px solid var(--line);
+    border-radius:6px; padding:.25rem .45rem; color:var(--ink);
+  }
+  .tree-branch .bname{display:inline-flex; align-items:center; gap:.3rem;}
+  .tree-branch .bname::before{content:"↳"; color:var(--gold); font-weight:700;}
+  .tree-actions{display:inline-flex; gap:.2rem; align-items:center;}
   .mini-act{
-    border:none; background:none; cursor:pointer; font-size:11px; padding:0 .12rem; color:var(--ink-soft);
+    border:1px solid var(--line); background:var(--paper-light); border-radius:5px;
+    cursor:pointer; font-size:11px; padding:.15rem .3rem; color:var(--ink-soft);
   }
-  .mini-act.del{color:var(--red);}
+  .mini-act.del{color:var(--red); background:var(--red-bg); border-color:#DFB7AC;}
+
   footer.note{padding:1rem 1.2rem 2rem; font-size:11.5px; color:var(--ink-soft); text-align:center; line-height:1.6;}
   .toast{
     position:fixed; bottom:1rem; left:50%; transform:translateX(-50%);
@@ -274,7 +284,7 @@
           <input type="text" inputmode="decimal" id="entryAmount" placeholder="π.χ. 25,50" required>
         </div>
       </div>
-      <label for="entryCategory">Κατηγορία</label>
+      <label for="entryCategory">Κατηγορία / Κλάδος</label>
       <select id="entryCategory"></select>
       <label for="entryDesc">Περιγραφή</label>
       <input type="text" id="entryDesc" placeholder="προαιρετική σημείωση...">
@@ -342,7 +352,7 @@
   <details id="categoriesDetails">
     <summary><span>Κατηγορίες</span><span class="chev">▸</span></summary>
     <div class="details-inner">
-      <div class="subhead">Προσθήκη, επεξεργασία ή διαγραφή κατηγοριών και υποκατηγοριών</div>
+      <div class="subhead">Δέντρο κατηγοριών: κύριος κορμός και υποκατηγορίες (κλαδιά) από κάτω</div>
       <div style="margin-bottom:.6rem; display:flex; flex-wrap:wrap; gap:.4rem; align-items:center;">
         <select id="catManageType">
           <option value="expense">Έξοδα</option>
@@ -352,11 +362,11 @@
       </div>
       <div class="row3" style="margin-bottom:.7rem;">
         <div>
-          <label for="newCatName" style="margin-top:0;">Νέα κατηγορία</label>
+          <label for="newCatName" style="margin-top:0;">Νέα κατηγορία (κορμός)</label>
           <input type="text" id="newCatName" placeholder="π.χ. Κήπος / Σπίτι">
         </div>
         <div>
-          <label for="newSubName" style="margin-top:0;">Πρώτη υποκατηγορία (προαιρ.)</label>
+          <label for="newSubName" style="margin-top:0;">Πρώτη υποκατηγορία (κλάδος)</label>
           <input type="text" id="newSubName" placeholder="π.χ. Νευροκόπι">
         </div>
         <button type="button" class="secondary" id="addCatBtn">+ Προσθήκη</button>
@@ -395,7 +405,7 @@
 
 <footer class="note">
   Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα έχεις και στο άλλο κινητό, μπορείς είτε να ρυθμίσεις σύνδεσμο συγχρονισμού Google Apps Script είτε να κάνεις «Εξαγωγή JSON» εδώ και «Εισαγωγή» εκεί.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-30-2</div>
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-30-3</div>
 </footer>
 
 </div>
@@ -481,8 +491,7 @@ function catLabel(entry){
   if(!g) return entry.groupId;
   if(entry.subId && g.subs){
     const s = g.subs.find(s=>s.id===entry.subId);
-    if(g.flatSubs) return s ? s.label : g.label;
-    return g.label + (s ? ' · '+s.label : '');
+    if(s) return g.label + ' ↳ ' + s.label;
   }
   return g.label;
 }
@@ -542,15 +551,17 @@ function renderCurrentMonthKpi(){
   `;
 }
 
+/* Δεντροειδές dropdown: κορμός (κατηγορία) και από κάτω οι υποκατηγορίες του (κλάδοι) */
 function categoryOptionsHTML(type){
   return groupsFor(type).map(g=>{
+    const trunk = `<option value="${g.id}:">${escapeHtml(g.label)}</option>`;
     if(g.subs && g.subs.length){
-      return g.subs.map(s=>{
-        const text = g.flatSubs ? s.label : (g.label + ' · ' + s.label);
-        return `<option value="${g.id}:${s.id}">${escapeHtml(text)}</option>`;
-      }).join('');
+      const branches = g.subs.map(s=>
+        `<option value="${g.id}:${s.id}">\u00A0\u00A0↳ ${escapeHtml(s.label)}</option>`
+      ).join('');
+      return trunk + branches;
     }
-    return `<option value="${g.id}:">${escapeHtml(g.label)}</option>`;
+    return trunk;
   }).join('');
 }
 
@@ -679,7 +690,7 @@ function renderMonths(){
       let subsHtml = '';
       const subEntries = Object.values(g.subs);
       if(subEntries.length){
-        subsHtml = subEntries.sort((a,b)=>b.total-a.total).map(s=>`<div class="catline sub"><span>${escapeHtml(s.label)}</span><span class="amt">${fmtMoney(s.total)}</span></div>`).join('');
+        subsHtml = subEntries.sort((a,b)=>b.total-a.total).map(s=>`<div class="catline sub"><span>↳ ${escapeHtml(s.label)}</span><span class="amt">${fmtMoney(s.total)}</span></div>`).join('');
       }
       return `<div class="catline"><span>${escapeHtml(g.label)}</span><span class="amt">${fmtMoney(g.total)}</span></div>${subsHtml}`;
     }).join('') + `</div>` : '';
@@ -825,26 +836,30 @@ function renderAnalysisTable(){
   const wrap = document.getElementById('analysisTableWrap');
   const g = findGroup('expense', groupId);
   if(!g || !year){ wrap.innerHTML = '<div class="empty">Δεν υπάρχουν δεδομένα.</div>'; return; }
-  const subs = (g.subs && g.subs.length) ? g.subs : [{id:'', label:'Ποσό'}];
+  const cols = [{id:'', label: g.label + ' (κορμός)'}, ...((g.subs && g.subs.length) ? g.subs : [])];
+  const hasSubs = !!(g.subs && g.subs.length);
   const yy = year.slice(2);
   const rows = [];
   for(let m=1;m<=12;m++){
     const mk = year+'-'+String(m).padStart(2,'0');
     const me = state.entries.filter(e=>e.type==='expense' && e.groupId===groupId && monthKeyOf(e.date)===mk);
     if(me.length===0) continue;
-    const vals = subs.map(s=> me.filter(e=>(e.subId||'')===s.id).reduce((sum,e)=>sum+e.amount,0));
+    const vals = hasSubs
+      ? cols.map(c=> me.filter(e=>(e.subId||'')===c.id).reduce((sum,e)=>sum+e.amount,0))
+      : [me.reduce((sum,e)=>sum+e.amount,0)];
     const rowTotal = vals.reduce((a,b)=>a+b,0);
     rows.push({label: m+'/'+yy, vals, rowTotal});
   }
-  const colTotals = subs.map((s,i)=> rows.reduce((sum,r)=>sum+r.vals[i],0));
+  const activeCols = hasSubs ? cols : [{id:'', label:'Ποσό'}];
+  const colTotals = activeCols.map((c,i)=> rows.reduce((sum,r)=>sum+r.vals[i],0));
   const grandTotal = colTotals.reduce((a,b)=>a+b,0);
   if(rows.length===0){ wrap.innerHTML = '<div class="empty">Καμία καταχώρηση σε αυτή την κατηγορία για το '+year+'.</div>'; return; }
   wrap.innerHTML = `
     <div class="table-scroll">
       <table class="ytable">
-        <thead><tr><th>Μήνας</th>${subs.map(s=>`<th>${escapeHtml(s.label)}</th>`).join('')}${subs.length>1?'<th>Σύνολο</th>':''}</tr></thead>
-        <tbody>${rows.map(r=>`<tr><td>${r.label}</td>${r.vals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${subs.length>1?`<td><b>${fmtMoney(r.rowTotal)}</b></td>`:''}</tr>`).join('')}</tbody>
-        <tfoot><tr><td>Σύνολα</td>${colTotals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${subs.length>1?`<td>${fmtMoney(grandTotal)}</td>`:''}</tr></tfoot>
+        <thead><tr><th>Μήνας</th>${activeCols.map(c=>`<th>${escapeHtml(c.label)}</th>`).join('')}${activeCols.length>1?'<th>Σύνολο</th>':''}</tr></thead>
+        <tbody>${rows.map(r=>`<tr><td>${r.label}</td>${r.vals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${activeCols.length>1?`<td><b>${fmtMoney(r.rowTotal)}</b></td>`:''}</tr>`).join('')}</tbody>
+        <tfoot><tr><td>Σύνολα</td>${colTotals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${activeCols.length>1?`<td>${fmtMoney(grandTotal)}</td>`:''}</tr></tfoot>
       </table>
     </div>
   `;
@@ -913,25 +928,27 @@ function renderCategoriesManager(){
   const wrap = document.getElementById('categoriesManageList');
   const list = groupsFor(t);
   wrap.innerHTML = list.map(g=>{
-    const subsHtml = (g.subs && g.subs.length)
-      ? `<div class="cat-subs-list">${g.subs.map(s=>`
-          <span class="sub-pill">
-            ${escapeHtml(s.label)}
-            <button type="button" class="mini-act" title="Μετονομασία" onclick="renameSubcategory('${t}','${g.id}','${s.id}')">✏️</button>
-            <button type="button" class="mini-act del" title="Διαγραφή υποκατηγορίας" onclick="deleteSubcategory('${t}','${g.id}','${s.id}')">✕</button>
-          </span>`).join('')}</div>`
+    const branchesHtml = (g.subs && g.subs.length)
+      ? `<div class="cat-tree-branches">${g.subs.map(s=>`
+          <div class="tree-branch">
+            <span class="bname">${escapeHtml(s.label)}</span>
+            <span class="tree-actions">
+              <button type="button" class="mini-act" title="Επεξεργασία ονόματος" onclick="renameSubcategory('${t}','${g.id}','${s.id}')">✏️</button>
+              <button type="button" class="mini-act del" title="Διαγραφή υποκατηγορίας" onclick="deleteSubcategory('${t}','${g.id}','${s.id}')">🗑️</button>
+            </span>
+          </div>`).join('')}</div>`
       : '';
     return `
       <div class="cat-manage-item">
         <div class="cat-manage-top">
           <span>${escapeHtml(g.label)}${g.separate ? ' <small style="color:var(--gold)">(ξεχωριστός)</small>' : ''}</span>
           <span style="display:flex; gap:.3rem;">
-            <button type="button" class="icon-btn" title="Μετονομασία" onclick="renameCategory('${t}','${g.id}')">✏️</button>
-            <button type="button" class="icon-btn" title="Προσθήκη υποκατηγορίας" onclick="addSubcategoryPrompt('${t}','${g.id}')">＋</button>
+            <button type="button" class="icon-btn" title="Επεξεργασία κατηγορίας" onclick="renameCategory('${t}','${g.id}')">✏️</button>
+            <button type="button" class="icon-btn" title="Προσθήκη υποκατηγορίας (κλάδου)" onclick="addSubcategoryPrompt('${t}','${g.id}')">＋</button>
             <button type="button" class="icon-btn danger" title="Διαγραφή κατηγορίας" onclick="deleteCategory('${t}','${g.id}')">🗑️</button>
           </span>
         </div>
-        ${subsHtml}
+        ${branchesHtml}
       </div>
     `;
   }).join('');
@@ -983,7 +1000,7 @@ async function deleteSubcategory(type, groupId, subId){
   if(!s) return;
   const affected = state.entries.filter(e=>e.type===type && e.groupId===groupId && e.subId===subId).length;
   const msg = affected > 0
-    ? `Η υποκατηγορία «${s.label}» έχει ${affected} κινήσεις. Θα διαγραφεί και οι κινήσεις της θα μείνουν στην κύρια κατηγορία «${g.label}». Συνέχεια;`
+    ? `Η υποκατηγορία «${s.label}» έχει ${affected} κινήσεις. Θα διαγραφεί και οι κινήσεις της θα μείνουν στον κορμό «${g.label}». Συνέχεια;`
     : `Διαγραφή υποκατηγορίας «${s.label}»;`;
   if(!confirm(msg)) return;
   g.subs = g.subs.filter(x=>x.id!==subId);
@@ -1016,7 +1033,7 @@ async function deleteCategory(type, groupId){
   state.entries.forEach(e=>{
     if(e.type===type && e.groupId===groupId){
       e.groupId = fallback.id;
-      e.subId = (fallback.subs && fallback.subs.length) ? fallback.subs[0].id : null;
+      e.subId = null;
     }
   });
   await saveData();
@@ -1105,7 +1122,7 @@ function resolveCategory(catRaw, subRaw, type){
     }
   }
   const gExact = groups.find(g=>normKey(g.label)===cat);
-  if(gExact && (!gExact.subs || !gExact.subs.length)) return {groupId:gExact.id, subId:null};
+  if(gExact) return {groupId:gExact.id, subId:null};
   const legacy = LEGACY_CATEGORY_MAP[cat];
   if(legacy && groups.some(g=>g.id===legacy.g)) return {groupId:legacy.g, subId:legacy.s||null};
   return null;
