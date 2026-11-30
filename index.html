@@ -393,4 +393,183 @@
         <button type="button" class="secondary del-btn" id="clearAllBtn">🗑️ Διαγραφή όλων των δεδομένων</button>
       </div>
     </div>
-  </details
+  </details>
+</section>
+
+<footer class="note">
+  Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα μεταφέρεις στην άλλη συσκευή, κάνε «Εξαγωγή JSON», στείλε το αρχείο με email και κάνε «Εισαγωγή» εκεί.
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-30-final</div>
+</footer>
+
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_EXPENSE_GROUPS = [
+  {id:'market', label:'Super Market'},
+  {id:'kreopoleio', label:'Κρεοπωλείο'},
+  {id:'laiki', label:'Λαϊκή'},
+  {id:'revma', label:'Ρεύμα', subs:[{id:'thes', label:'Θεσ/κης'},{id:'xorio', label:'Χωριό'}]},
+  {id:'aerio', label:'Φ. Αέριο'},
+  {id:'ydreysi', label:'Ύδρευση', subs:[{id:'thes', label:'Θεσ/κης'},{id:'xorio', label:'Χωριό'}]},
+  {id:'tilefona', label:'Τηλέφωνα / Internet'},
+  {id:'farmaka', label:'Φάρμακα / Υγεία'},
+  {id:'enfia_eforia', label:'ΕΝΦΙΑ / ΕΦΟΡΙΑ', flatSubs:true, subs:[{id:'enfia', label:'ΕΝΦΙΑ'},{id:'eforia', label:'ΕΦΟΡΙΑ'}]},
+  {id:'endysi', label:'Ένδυση'},
+  {id:'ypodysi', label:'Υπόδυση'},
+  {id:'kaysima', label:'Καύσιμα / Συντήρηση ΙΧ'},
+  {id:'eksodos', label:'Έξοδος / Ταβέρνα / Café'},
+  {id:'diafora', label:'Διάφορα'},
+  {id:'charoula', label:'ΧΑΡΟΥΛΑ', separate:true}
+];
+const DEFAULT_INCOME_GROUPS = [
+  {id:'misthos', label:'Μισθός'},
+  {id:'ektakto', label:'Έκτακτο έσοδο'},
+  {id:'allo', label:'Άλλο έσοδο'},
+  {id:'charoula', label:'ΧΑΡΟΥΛΑ', separate:true}
+];
+const MONTH_NAMES = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
+const MONTH_ABBR = ['ΙΑΝ','ΦΕΒ','ΜΑΡ','ΑΠΡ','ΜΑΪ','ΙΟΥΝ','ΙΟΥΛ','ΑΥΓ','ΣΕΠ','ΟΚΤ','ΝΟΕ','ΔΕΚ'];
+
+const STORAGE_KEY = 'oikonomos_entries_v1';
+const CATS_KEY = 'oikonomos_categories_v1';
+const expandedMonths = new Set();
+
+let EXPENSE_GROUPS = cloneGroups(DEFAULT_EXPENSE_GROUPS);
+let INCOME_GROUPS = cloneGroups(DEFAULT_INCOME_GROUPS);
+let state = { entries: [], activeType: 'expense', editingId: null };
+let storageDisabled = false;
+
+function cloneGroups(list){ return JSON.parse(JSON.stringify(list)); }
+function localTodayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function slugId(prefix, text){
+  const base = String(text||'').toLowerCase().trim().replace(/[^a-zα-ωάέήίόύώ0-9]+/gi,'_').replace(/^_|_$/g,'').slice(0,18) || 'item';
+  return prefix+'_'+base+'_'+Math.random().toString(36).slice(2,5);
+}
+function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function fmtMoney(n){ return new Intl.NumberFormat('el-GR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0)+' €'; }
+function parseAmount(text){
+  if(!text) return 0;
+  let c = text.trim().replace(/\./g,'').replace(',', '.');
+  if(!/,/.test(text) && (text.match(/\./g)||[]).length===1) c = text.trim().replace(',', '.');
+  c = c.replace(/[^0-9.]/g,'');
+  const v = parseFloat(c);
+  return isNaN(v) ? 0 : v;
+}
+function monthKeyOf(dateStr){ return String(dateStr||'').slice(0,7); }
+function groupsFor(type){ return type==='income' ? INCOME_GROUPS : EXPENSE_GROUPS; }
+function findGroup(type, groupId){ return groupsFor(type).find(g=>g.id===groupId); }
+function isSeparate(e){
+  if(!e) return false;
+  const g = findGroup(e.type, e.groupId);
+  return !!(g && g.separate);
+}
+function sepStats(groupId, uptoMonthKey, onlyMonth){
+  let inc=0, exp=0;
+  state.entries.forEach(e=>{
+    if(e.groupId!==groupId || !isSeparate(e)) return;
+    const mk = monthKeyOf(e.date);
+    if(onlyMonth ? mk!==uptoMonthKey : mk>uptoMonthKey) return;
+    if(e.type==='income') inc+=e.amount; else exp+=e.amount;
+  });
+  return {inc, exp, bal:inc-exp};
+}
+function catLabel(entry){
+  const g = findGroup(entry.type, entry.groupId);
+  if(!g) return entry.groupId;
+  if(entry.subId && g.subs){
+    const s = g.subs.find(s=>s.id===entry.subId);
+    if(s) return g.label + ' ↳ ' + s.label;
+  }
+  return g.label;
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+async function loadData(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    state.entries = raw ? JSON.parse(raw) : [];
+    const rawCats = localStorage.getItem(CATS_KEY);
+    if(rawCats){
+      const parsedCats = JSON.parse(rawCats);
+      if(Array.isArray(parsedCats.expense) && parsedCats.expense.length) EXPENSE_GROUPS = parsedCats.expense;
+      if(Array.isArray(parsedCats.income) && parsedCats.income.length) INCOME_GROUPS = parsedCats.income;
+    }
+  }catch(e){
+    console.error('Αποτυχία ανάγνωσης localStorage', e);
+    state.entries = [];
+    storageDisabled = true;
+  }
+}
+async function saveData(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries));
+    localStorage.setItem(CATS_KEY, JSON.stringify({expense: EXPENSE_GROUPS, income: INCOME_GROUPS}));
+  }catch(e){
+    console.error('Αποτυχία εγγραφής localStorage', e);
+    storageDisabled = true;
+    showToast('⚠️ Δεν είναι διαθέσιμη μόνιμη αποθήκευση εδώ — εξήγαγε JSON τακτικά');
+    updateStorageBanner();
+  }
+}
+function updateStorageBanner(){
+  const el = document.getElementById('storageBanner');
+  if(!el) return;
+  el.style.display = storageDisabled ? 'block' : 'none';
+}
+
+function renderCurrentMonthKpi(){
+  const wrap = document.getElementById('currentMonthKpi');
+  if(!wrap) return;
+  const mk = localTodayStr().slice(0,7);
+  const me = state.entries.filter(e=>monthKeyOf(e.date)===mk && !isSeparate(e));
+  const inc = me.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+  const exp = me.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+  wrap.innerHTML = `
+    <div class="kpi-box"><span class="kl">Έσοδα μήνα</span><span class="kv inc">+${fmtMoney(inc)}</span></div>
+    <div class="kpi-box"><span class="kl">Έξοδα μήνα</span><span class="kv exp">-${fmtMoney(exp)}</span></div>
+    <div class="kpi-box"><span class="kl">Καθαρό μήνα</span><span class="kv">${fmtMoney(inc-exp)}</span></div>
+  `;
+}
+
+function categoryOptionsHTML(type){
+  return groupsFor(type).map(g=>{
+    const trunk = `<option value="${g.id}:">${escapeHtml(g.label)}</option>`;
+    if(g.subs && g.subs.length){
+      const branches = g.subs.map(s=>
+        `<option value="${g.id}:${s.id}">\u00A0\u00A0↳ ${escapeHtml(s.label)}</option>`
+      ).join('');
+      return trunk + branches;
+    }
+    return trunk;
+  }).join('');
+}
+
+function setActiveType(type){
+  state.activeType = type;
+  document.getElementById('tabExpense').classList.toggle('active', type==='expense');
+  document.getElementById('tabIncome').classList.toggle('active', type==='income');
+  document.getElementById('entryCategory').innerHTML = categoryOptionsHTML(type);
+  const btn = document.getElementById('submitBtn');
+  btn.dataset.type = type;
+  btn.textContent = state.editingId ? 'Ενημέρωση καταχώρησης' : (type==='income' ? 'Καταχώρηση εσόδου' : 'Καταχώρηση εξόδου');
+}
+
+function resetForm(){
+  state.editingId = null;
+  document.getElementById('entryForm').reset();
+  document.getElementById('entryDate').value = localTodayStr();
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  setActiveType(state.activeType);
+}
+
+function startEdit(id){
+  const e = state.entries.find(x=>x
