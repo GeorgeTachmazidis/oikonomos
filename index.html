@@ -196,6 +196,7 @@
   .danger-zone{margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--line); display:flex; flex-wrap:wrap; gap:.5rem;}
   .danger-zone button.del-btn{background:var(--red-bg); color:var(--red); border:1px solid var(--red);}
 
+  /* Δεντροειδής εμφάνιση κατηγοριών */
   .cat-manage-item{
     border:1px solid var(--line); border-radius:8px; padding:.55rem .65rem;
     margin-bottom:.5rem; background:var(--paper-light);
@@ -377,8 +378,14 @@
 
 <section>
   <details id="exportDetails">
-    <summary><span>Εξαγωγή / Εισαγωγή</span><span class="chev">▸</span></summary>
+    <summary><span>Εξαγωγή / Εισαγωγή / Συγχρονισμός</span><span class="chev">▸</span></summary>
     <div class="details-inner">
+      <div class="subhead">Συγχρονισμός μέσω Google Apps Script (προαιρετικό)</div>
+      <div class="import-row" style="margin-top:0; margin-bottom:.7rem;">
+        <input type="url" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+        <button type="button" class="secondary" id="syncNowBtn">🔄 Συγχρονισμός</button>
+      </div>
+
       <div class="subhead">Εξαγωγή όλων των καταχωρήσεων</div>
       <div class="export-grid">
         <button class="secondary" id="exportExcelBtn">⬇️ Excel (.xlsx)</button>
@@ -397,8 +404,8 @@
 </section>
 
 <footer class="note">
-  Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα μεταφέρεις στην άλλη συσκευή, κάνε «Εξαγωγή JSON», στείλε το αρχείο με email και κάνε «Εισαγωγή» εκεί.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-30-final</div>
+  Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα έχεις και στο άλλο κινητό, μπορείς είτε να ρυθμίσεις σύνδεσμο συγχρονισμού Google Apps Script είτε να κάνεις «Εξαγωγή JSON» εδώ και «Εισαγωγή» εκεί.
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-30-3</div>
 </footer>
 
 </div>
@@ -433,6 +440,7 @@ const MONTH_ABBR = ['ΙΑΝ','ΦΕΒ','ΜΑΡ','ΑΠΡ','ΜΑΪ','ΙΟΥΝ','Ι�
 
 const STORAGE_KEY = 'oikonomos_entries_v1';
 const CATS_KEY = 'oikonomos_categories_v1';
+const SYNC_URL_KEY = 'oikonomos_sync_url_v1';
 const expandedMonths = new Set();
 
 let EXPENSE_GROUPS = cloneGroups(DEFAULT_EXPENSE_GROUPS);
@@ -503,6 +511,9 @@ async function loadData(){
       if(Array.isArray(parsedCats.expense) && parsedCats.expense.length) EXPENSE_GROUPS = parsedCats.expense;
       if(Array.isArray(parsedCats.income) && parsedCats.income.length) INCOME_GROUPS = parsedCats.income;
     }
+    const syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
+    const inp = document.getElementById('syncUrlInput');
+    if(inp) inp.value = syncUrl;
   }catch(e){
     console.error('Αποτυχία ανάγνωσης localStorage', e);
     state.entries = [];
@@ -540,6 +551,7 @@ function renderCurrentMonthKpi(){
   `;
 }
 
+/* Δεντροειδές dropdown: κορμός (κατηγορία) και από κάτω οι υποκατηγορίες του (κλάδοι) */
 function categoryOptionsHTML(type){
   return groupsFor(type).map(g=>{
     const trunk = `<option value="${g.id}:">${escapeHtml(g.label)}</option>`;
@@ -572,4 +584,826 @@ function resetForm(){
 }
 
 function startEdit(id){
-  const e = state.entries.find(x=>x
+  const e = state.entries.find(x=>x.id===id);
+  if(!e) return;
+  state.editingId = id;
+  setActiveType(e.type);
+  document.getElementById('entryDate').value = e.date;
+  document.getElementById('entryAmount').value = String(e.amount).replace('.', ',');
+  document.getElementById('entryCategory').value = e.groupId+':'+(e.subId||'');
+  document.getElementById('entryDesc').value = e.description||'';
+  document.getElementById('submitBtn').textContent = 'Ενημέρωση καταχώρησης';
+  document.getElementById('cancelEditBtn').style.display = 'inline-block';
+  document.getElementById('formSection').scrollIntoView({behavior:'smooth'});
+}
+
+async function deleteEntry(id){
+  if(!confirm('Διαγραφή αυτής της κίνησης;')) return;
+  state.entries = state.entries.filter(e=>e.id!==id);
+  await saveData();
+  renderAll();
+  showToast('Η κίνηση διαγράφηκε');
+}
+
+function computeCategoryBreakdown(monthEntries){
+  const map = {};
+  monthEntries.filter(e=>e.type==='expense' && !isSeparate(e)).forEach(e=>{
+    const g = findGroup('expense', e.groupId);
+    if(!g) return;
+    if(!map[g.id]) map[g.id] = {label:g.label, total:0, subs:{}};
+    map[g.id].total += e.amount;
+    if(e.subId && g.subs){
+      const s = g.subs.find(s=>s.id===e.subId);
+      const label = s ? s.label : e.subId;
+      if(!map[g.id].subs[e.subId]) map[g.id].subs[e.subId] = {label, total:0};
+      map[g.id].subs[e.subId].total += e.amount;
+    }
+  });
+  return Object.values(map).sort((a,b)=>b.total-a.total);
+}
+
+function toggleEntry(el){ el.classList.toggle('open'); }
+function toggleMonthEntries(mk, btn){
+  const listEl = document.getElementById('entries-'+mk);
+  if(!listEl) return;
+  const willOpen = listEl.classList.contains('collapsed');
+  if(willOpen){
+    listEl.classList.remove('collapsed');
+    expandedMonths.add(mk);
+    if(btn) btn.querySelector('.tstate').textContent = 'Απόκρυψη ▴';
+  }else{
+    listEl.classList.add('collapsed');
+    expandedMonths.delete(mk);
+    if(btn) btn.querySelector('.tstate').textContent = 'Εμφάνιση ▾';
+  }
+}
+
+function monthLabel(mk){
+  const [y,m] = mk.split('-');
+  return MONTH_NAMES[parseInt(m,10)-1] + ' ' + y;
+}
+
+function getFilteredEntries(){
+  const search = (document.getElementById('searchInput').value||'').trim().toLowerCase();
+  const catFilter = document.getElementById('filterCategory').value;
+  const typeFilter = document.getElementById('filterType').value;
+  return state.entries.filter(e=>{
+    if(typeFilter && e.type!==typeFilter) return false;
+    if(search && !(e.description||'').toLowerCase().includes(search) && !catLabel(e).toLowerCase().includes(search)) return false;
+    if(catFilter && e.groupId!==catFilter) return false;
+    return true;
+  });
+}
+
+function renderFilterCategoryOptions(){
+  const sel = document.getElementById('filterCategory');
+  const current = sel.value;
+  const all = [...EXPENSE_GROUPS, ...INCOME_GROUPS].filter((g,i,arr)=>arr.findIndex(x=>x.id===g.id)===i);
+  sel.innerHTML = '<option value="">Όλες οι κατηγορίες</option>' + all.map(g=>`<option value="${g.id}">${escapeHtml(g.label)}</option>`).join('');
+  sel.value = current;
+}
+
+function renderMonths(){
+  const container = document.getElementById('monthsContainer');
+  const filtered = getFilteredEntries();
+  if(state.entries.length===0){
+    container.innerHTML = '<div class="card empty">Δεν υπάρχουν καταχωρήσεις ακόμα. Κάνε την πρώτη σου καταχώρηση παραπάνω 👆</div>';
+    return;
+  }
+  const monthKeys = [...new Set(state.entries.map(e=>monthKeyOf(e.date)))].sort().reverse();
+  const isFiltering = document.getElementById('searchInput').value.trim() !== '' || document.getElementById('filterCategory').value !== '' || document.getElementById('filterType').value !== '';
+  let html = '';
+  monthKeys.forEach((mk, idx)=>{
+    const monthEntriesAll = state.entries.filter(e=>monthKeyOf(e.date)===mk);
+    const monthEntries = filtered.filter(e=>monthKeyOf(e.date)===mk);
+    if(isFiltering && monthEntries.length===0) return;
+
+    const income = monthEntriesAll.filter(e=>e.type==='income' && !isSeparate(e)).reduce((s,e)=>s+e.amount,0);
+    const expense = monthEntriesAll.filter(e=>e.type==='expense' && !isSeparate(e)).reduce((s,e)=>s+e.amount,0);
+    let prevInc=0, prevExp=0;
+    state.entries.forEach(e=>{ if(isSeparate(e)) return; if(monthKeyOf(e.date) < mk){ e.type==='income'?prevInc+=e.amount:prevExp+=e.amount; } });
+    const carry = prevInc - prevExp;
+    const total = carry + income - expense;
+
+    const breakdown = computeCategoryBreakdown(monthEntriesAll);
+    const breakdownHtml = breakdown.length ? `<div class="catbreak">` + breakdown.map(g=>{
+      let subsHtml = '';
+      const subEntries = Object.values(g.subs);
+      if(subEntries.length){
+        subsHtml = subEntries.sort((a,b)=>b.total-a.total).map(s=>`<div class="catline sub"><span>↳ ${escapeHtml(s.label)}</span><span class="amt">${fmtMoney(s.total)}</span></div>`).join('');
+      }
+      return `<div class="catline"><span>${escapeHtml(g.label)}</span><span class="amt">${fmtMoney(g.total)}</span></div>${subsHtml}`;
+    }).join('') + `</div>` : '';
+
+    const sepHtml = EXPENSE_GROUPS.filter(g=>g.separate).map(g=>{
+      const cur = sepStats(g.id, mk, true);
+      const upto = sepStats(g.id, mk, false);
+      const prevBal = upto.bal - cur.bal;
+      if(!(cur.inc>0 || cur.exp>0 || Math.abs(prevBal)>0.004)) return '';
+      return `<div class="sepbox"><div class="seph">${escapeHtml(g.label)} <small>(ξεχωριστός λογαριασμός, εκτός συνόλων)</small></div>
+        <div class="sepl"><span>Μεταφορά</span><span class="amt">${fmtMoney(prevBal)}</span></div>
+        <div class="sepl"><span>Έσοδα</span><span class="amt">+${fmtMoney(cur.inc)}</span></div>
+        <div class="sepl"><span>Έξοδα</span><span class="amt">-${fmtMoney(cur.exp)}</span></div>
+        <div class="sepl tot"><span>Υπόλοιπο</span><span class="amt">${fmtMoney(upto.bal)}</span></div></div>`;
+    }).join('');
+
+    const sortedEntries = [...monthEntries].sort((a,b)=> b.date.localeCompare(a.date));
+    const byDay = {};
+    sortedEntries.forEach(e=>{ (byDay[e.date]=byDay[e.date]||[]).push(e); });
+    const WD = ['Κυριακή','Δευτέρα','Τρίτη','Τετάρτη','Πέμπτη','Παρασκευή','Σάββατο'];
+    const entriesHtml = sortedEntries.length ? Object.keys(byDay).sort().reverse().map(d=>{
+      const list = byDay[d];
+      const dInc = list.filter(e=>e.type==='income' && !isSeparate(e)).reduce((s,e)=>s+e.amount,0);
+      const dExp = list.filter(e=>e.type==='expense' && !isSeparate(e)).reduce((s,e)=>s+e.amount,0);
+      const dSep = list.filter(isSeparate).reduce((s,e)=>s+(e.type==='income'?e.amount:-e.amount),0);
+      const dt = new Date(d+'T00:00:00');
+      const parts = [];
+      if(dInc>0) parts.push(`<span class="pos">+${fmtMoney(dInc)}</span>`);
+      if(dExp>0) parts.push(`<span class="neg">-${fmtMoney(dExp)}</span>`);
+      if(dInc===0 && dExp===0 && dSep!==0) parts.push(`<span class="sep">${dSep>0?'+':'-'}${fmtMoney(Math.abs(dSep))}</span>`);
+      const rows = list.map(e=>`
+        <div class="entry ${e.type}${isSeparate(e)?' separate':''}" onclick="toggleEntry(this)">
+          <div class="line">
+            <div class="left">
+              <span class="cat">${escapeHtml(catLabel(e))}</span>
+              ${e.description ? `<span class="desc">${escapeHtml(e.description)}</span>` : ''}
+            </div>
+            <div class="amt ${e.type}${isSeparate(e)?' separate':''}">${e.type==='income'?'+':'-'}${fmtMoney(e.amount)}</div>
+          </div>
+          <div class="actions">
+            <button class="icon-btn" onclick="event.stopPropagation();startEdit('${e.id}')" aria-label="Επεξεργασία">✏️</button>
+            <button class="icon-btn" onclick="event.stopPropagation();deleteEntry('${e.id}')" aria-label="Διαγραφή">🗑️</button>
+          </div>
+        </div>`).join('');
+      return `<div class="dayhead"><span class="dt">${WD[dt.getDay()]} ${d.slice(8,10)}/${d.slice(5,7)}</span><span class="tot">${parts.join('')}</span></div>${rows}`;
+    }).join('') : '<div class="empty" style="padding:.8rem;">Καμία κίνηση με αυτά τα φίλτρα.</div>';
+
+    const showList = isFiltering || expandedMonths.has(mk);
+    html += `
+      <details ${idx===0 || isFiltering ? 'open' : ''}>
+        <summary>
+          <span>${monthLabel(mk)}</span>
+          <span class="month-meta">
+            <span class="inc">+${fmtMoney(income)}</span>
+            <span class="exp">-${fmtMoney(expense)}</span>
+            <b>${fmtMoney(total)}</b>
+            <span class="chev">▸</span>
+          </span>
+        </summary>
+        <div class="details-inner">
+          ${breakdownHtml}
+          ${sepHtml}
+          <button type="button" class="toggle-entries-btn" onclick="toggleMonthEntries('${mk}', this)">
+            <span>Αναλυτικές κινήσεις (${sortedEntries.length})</span>
+            <span class="tstate">${showList ? 'Απόκρυψη ▴' : 'Εμφάνιση ▾'}</span>
+          </button>
+          <div class="entries${showList ? '' : ' collapsed'}" id="entries-${mk}">${entriesHtml}</div>
+        </div>
+      </details>
+    `;
+  });
+  container.innerHTML = html || '<div class="card empty">Καμία κίνηση με αυτά τα φίλτρα.</div>';
+}
+
+function renderYearlySelect(){
+  const sel = document.getElementById('yearlySelect');
+  const years = [...new Set(state.entries.map(e=>e.date.slice(0,4)))].sort().reverse();
+  const current = sel.value;
+  sel.innerHTML = years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  if(years.includes(current)) sel.value = current;
+}
+
+function renderYearlyTable(){
+  const sel = document.getElementById('yearlySelect');
+  const year = sel.value;
+  const stripWrap = document.getElementById('monthStrip');
+  const wrap = document.getElementById('yearlyTableWrap');
+  if(!year){ stripWrap.innerHTML=''; wrap.innerHTML = '<div class="empty">Δεν υπάρχουν δεδομένα.</div>'; return; }
+  const sepGroups = EXPENSE_GROUPS.filter(g=>g.separate);
+  const months = [];
+  for(let m=1;m<=12;m++){
+    const mk = year+'-'+String(m).padStart(2,'0');
+    const me = state.entries.filter(e=>monthKeyOf(e.date)===mk);
+    const inc = me.filter(e=>e.type==='income' && !isSeparate(e)).reduce((s,e)=>s+e.amount,0);
+    const exp = me.filter(e=>e.type==='expense' && !isSeparate(e)).reduce((s,e)=>s+e.amount,0);
+    const sep = sepGroups.map(g=>({cur: sepStats(g.id, mk, true), upto: sepStats(g.id, mk, false)}));
+    months.push({m, mk, inc, exp, bal:inc-exp, sep});
+  }
+  const totInc = months.reduce((s,mo)=>s+mo.inc,0);
+  const totExp = months.reduce((s,mo)=>s+mo.exp,0);
+  const lastActiveIdx = months.reduce((acc,mo,idx)=>(mo.inc!==0 || mo.exp!==0 || mo.sep.some(x=>x.cur.inc!==0 || x.cur.exp!==0) ? idx : acc), 11);
+  const totSep = sepGroups.map((g,i)=>({
+    inc: months.reduce((s,mo)=>s+mo.sep[i].cur.inc,0),
+    exp: months.reduce((s,mo)=>s+mo.sep[i].cur.exp,0),
+    bal: months[lastActiveIdx].sep[i].upto.bal
+  }));
+
+  stripWrap.innerHTML = months.map(mo=>`
+    <div class="month-pill">
+      <span class="mlabel">${MONTH_ABBR[mo.m-1]}</span>
+      <span class="mval">${Math.round(mo.exp).toLocaleString('el-GR')}</span>
+    </div>
+  `).join('') + `<div class="month-pill total"><span class="mlabel">ΣΥΝ</span><span class="mval">${Math.round(totExp).toLocaleString('el-GR')}</span></div>`;
+
+  wrap.innerHTML = `
+    <div class="table-scroll">
+      <table class="ytable">
+        <thead><tr><th>Μήνας</th><th>Έσοδα</th><th>Έξοδα</th><th>Υπόλοιπο</th>${sepGroups.map(g=>`<th>${escapeHtml(g.label)} έσ.</th><th>${escapeHtml(g.label)} έξ.</th><th>${escapeHtml(g.label)} υπ.</th>`).join('')}</tr></thead>
+        <tbody>${months.map(mo=>`<tr><td>${MONTH_NAMES[mo.m-1]}</td><td>${fmtMoney(mo.inc)}</td><td>${fmtMoney(mo.exp)}</td><td>${fmtMoney(mo.bal)}</td>${mo.sep.map(s=>`<td>${fmtMoney(s.cur.inc)}</td><td>${fmtMoney(s.cur.exp)}</td><td>${fmtMoney(s.upto.bal)}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr><td>Σύνολο ${year}</td><td>${fmtMoney(totInc)}</td><td>${fmtMoney(totExp)}</td><td>${fmtMoney(totInc-totExp)}</td>${totSep.map(s=>`<td>${fmtMoney(s.inc)}</td><td>${fmtMoney(s.exp)}</td><td>${fmtMoney(s.bal)}</td>`).join('')}</tr></tfoot>
+      </table>
+    </div>
+  `;
+}
+
+function renderAnalysisSelectors(){
+  const gsel = document.getElementById('analysisGroup');
+  const currentG = gsel.value;
+  gsel.innerHTML = EXPENSE_GROUPS.map(g=>`<option value="${g.id}">${escapeHtml(g.label)}</option>`).join('');
+  if(EXPENSE_GROUPS.some(g=>g.id===currentG)) gsel.value = currentG;
+  else gsel.value = EXPENSE_GROUPS.some(g=>g.id==='enfia_eforia') ? 'enfia_eforia' : (EXPENSE_GROUPS[0] ? EXPENSE_GROUPS[0].id : '');
+
+  const ysel = document.getElementById('analysisYear');
+  const years = [...new Set(state.entries.map(e=>e.date.slice(0,4)))].sort().reverse();
+  const currentY = ysel.value;
+  ysel.innerHTML = years.map(y=>`<option value="${y}">${y}</option>`).join('');
+  if(years.includes(currentY)) ysel.value = currentY;
+}
+
+function renderAnalysisTable(){
+  const groupId = document.getElementById('analysisGroup').value;
+  const year = document.getElementById('analysisYear').value;
+  const wrap = document.getElementById('analysisTableWrap');
+  const g = findGroup('expense', groupId);
+  if(!g || !year){ wrap.innerHTML = '<div class="empty">Δεν υπάρχουν δεδομένα.</div>'; return; }
+  const cols = [{id:'', label: g.label + ' (κορμός)'}, ...((g.subs && g.subs.length) ? g.subs : [])];
+  const hasSubs = !!(g.subs && g.subs.length);
+  const yy = year.slice(2);
+  const rows = [];
+  for(let m=1;m<=12;m++){
+    const mk = year+'-'+String(m).padStart(2,'0');
+    const me = state.entries.filter(e=>e.type==='expense' && e.groupId===groupId && monthKeyOf(e.date)===mk);
+    if(me.length===0) continue;
+    const vals = hasSubs
+      ? cols.map(c=> me.filter(e=>(e.subId||'')===c.id).reduce((sum,e)=>sum+e.amount,0))
+      : [me.reduce((sum,e)=>sum+e.amount,0)];
+    const rowTotal = vals.reduce((a,b)=>a+b,0);
+    rows.push({label: m+'/'+yy, vals, rowTotal});
+  }
+  const activeCols = hasSubs ? cols : [{id:'', label:'Ποσό'}];
+  const colTotals = activeCols.map((c,i)=> rows.reduce((sum,r)=>sum+r.vals[i],0));
+  const grandTotal = colTotals.reduce((a,b)=>a+b,0);
+  if(rows.length===0){ wrap.innerHTML = '<div class="empty">Καμία καταχώρηση σε αυτή την κατηγορία για το '+year+'.</div>'; return; }
+  wrap.innerHTML = `
+    <div class="table-scroll">
+      <table class="ytable">
+        <thead><tr><th>Μήνας</th>${activeCols.map(c=>`<th>${escapeHtml(c.label)}</th>`).join('')}${activeCols.length>1?'<th>Σύνολο</th>':''}</tr></thead>
+        <tbody>${rows.map(r=>`<tr><td>${r.label}</td>${r.vals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${activeCols.length>1?`<td><b>${fmtMoney(r.rowTotal)}</b></td>`:''}</tr>`).join('')}</tbody>
+        <tfoot><tr><td>Σύνολα</td>${colTotals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${activeCols.length>1?`<td>${fmtMoney(grandTotal)}</td>`:''}</tr></tfoot>
+      </table>
+    </div>
+  `;
+}
+
+const STAT_COLORS = ['#F0261E','#1F6BFF','#FFC800','#10B461','#8E3BFF','#FF7A00'];
+const STAT_OTHER = '#A9A28C';
+function renderStats(){
+  const sel = document.getElementById('statsPeriod');
+  const body = document.getElementById('statsBody');
+  if(state.entries.length===0){ sel.innerHTML=''; body.innerHTML='<div class="empty">Δεν υπάρχουν δεδομένα ακόμα.</div>'; return; }
+  const monthKeys = [...new Set(state.entries.map(e=>monthKeyOf(e.date)))].sort().reverse();
+  const years = [...new Set(state.entries.map(e=>e.date.slice(0,4)))].sort().reverse();
+  const current = sel.value;
+  sel.innerHTML = monthKeys.map(mk=>`<option value="m:${mk}">${monthLabel(mk)}</option>`).join('') + years.map(y=>`<option value="y:${y}">Έτος ${y}</option>`).join('');
+  const nowKey = localTodayStr().slice(0,7);
+  const valid = [...sel.options].map(o=>o.value);
+  sel.value = valid.includes(current) ? current : (monthKeys.includes(nowKey) ? 'm:'+nowKey : 'm:'+monthKeys[0]);
+  const [kind, key] = sel.value.split(':');
+  const exps = state.entries.filter(e=>e.type==='expense' && !isSeparate(e));
+  const inPeriod = exps.filter(e=> kind==='m' ? monthKeyOf(e.date)===key : e.date.slice(0,4)===key);
+  const year = kind==='m' ? key.slice(0,4) : key;
+  const yearExps = exps.filter(e=>e.date.slice(0,4)===year);
+  const monthsWithExp = new Set(yearExps.map(e=>monthKeyOf(e.date))).size;
+  const yearTotal = yearExps.reduce((s,e)=>s+e.amount,0);
+  const avg = monthsWithExp ? yearTotal/monthsWithExp : 0;
+  const total = inPeriod.reduce((s,e)=>s+e.amount,0);
+  if(total<=0){ body.innerHTML='<div class="empty">Δεν υπάρχουν έξοδα σε αυτή την περίοδο.</div>'; return; }
+  const map = {};
+  inPeriod.forEach(e=>{ const g=findGroup('expense', e.groupId); const k=e.groupId; if(!map[k]) map[k]={label:g?g.label:e.groupId, total:0}; map[k].total+=e.amount; });
+  const cats = Object.values(map).sort((a,b)=>b.total-a.total);
+  const top = cats.slice(0,6);
+  const restTotal = cats.slice(6).reduce((s,c)=>s+c.total,0);
+  const slices = top.map((c,i)=>({label:c.label, total:c.total, color:STAT_COLORS[i]}));
+  if(restTotal>0) slices.push({label:'Λοιπά', total:restTotal, color:STAT_OTHER});
+  const R=62, C=2*Math.PI*R; let acc=0;
+  const circles = slices.map(s=>{
+    const len = C*s.total/total;
+    const el = `<circle cx="90" cy="90" r="${R}" fill="none" stroke="${s.color}" stroke-width="26" stroke-dasharray="${len.toFixed(2)} ${(C-len).toFixed(2)}" stroke-dashoffset="${(-acc).toFixed(2)}" transform="rotate(-90 90 90)"/>`;
+    acc += len; return el;
+  }).join('');
+  const pct = v=>{ const p=v/total*100; return p<1 ? '<1%' : Math.round(p)+'%'; };
+  const legend = cats.map(c=>{
+    const idx = top.indexOf(c);
+    const color = idx>=0 ? STAT_COLORS[idx] : STAT_OTHER;
+    return `<div class="legend-row"><span class="dot" style="background:${color}"></span><span class="nm">${escapeHtml(c.label)}</span><span class="pc">${pct(c.total)}</span><span class="am">${fmtMoney(c.total)}</span></div>`;
+  }).join('');
+  body.innerHTML = `
+    <div class="stat-chips">
+      <div class="stat-chip"><span class="k">Μέσος όρος εξόδων / μήνα (${year})</span><span class="v">${fmtMoney(avg)}</span></div>
+      <div class="stat-chip"><span class="k">Μεγαλύτερη κατηγορία</span><span class="v">${escapeHtml(cats[0].label)}</span><span class="s">${fmtMoney(cats[0].total)} · ${pct(cats[0].total)}</span></div>
+    </div>
+    <div class="donut-wrap">
+      <svg viewBox="0 0 180 180" width="210" height="210" role="img" aria-label="Έξοδα ανά κατηγορία">
+        <circle cx="90" cy="90" r="${R}" fill="none" stroke="var(--paper-light)" stroke-width="26"/>
+        ${circles}
+        <text x="90" y="86" text-anchor="middle" font-size="9" fill="var(--ink-soft)">έξοδα</text>
+        <text x="90" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" font-family="ui-monospace, Menlo, Consolas, monospace">${fmtMoney(total)}</text>
+      </svg>
+    </div>
+    <div>${legend}</div>`;
+}
+
+function renderCategoriesManager(){
+  const t = document.getElementById('catManageType').value || 'expense';
+  const wrap = document.getElementById('categoriesManageList');
+  const list = groupsFor(t);
+  wrap.innerHTML = list.map(g=>{
+    const branchesHtml = (g.subs && g.subs.length)
+      ? `<div class="cat-tree-branches">${g.subs.map(s=>`
+          <div class="tree-branch">
+            <span class="bname">${escapeHtml(s.label)}</span>
+            <span class="tree-actions">
+              <button type="button" class="mini-act" title="Επεξεργασία ονόματος" onclick="renameSubcategory('${t}','${g.id}','${s.id}')">✏️</button>
+              <button type="button" class="mini-act del" title="Διαγραφή υποκατηγορίας" onclick="deleteSubcategory('${t}','${g.id}','${s.id}')">🗑️</button>
+            </span>
+          </div>`).join('')}</div>`
+      : '';
+    return `
+      <div class="cat-manage-item">
+        <div class="cat-manage-top">
+          <span>${escapeHtml(g.label)}${g.separate ? ' <small style="color:var(--gold)">(ξεχωριστός)</small>' : ''}</span>
+          <span style="display:flex; gap:.3rem;">
+            <button type="button" class="icon-btn" title="Επεξεργασία κατηγορίας" onclick="renameCategory('${t}','${g.id}')">✏️</button>
+            <button type="button" class="icon-btn" title="Προσθήκη υποκατηγορίας (κλάδου)" onclick="addSubcategoryPrompt('${t}','${g.id}')">＋</button>
+            <button type="button" class="icon-btn danger" title="Διαγραφή κατηγορίας" onclick="deleteCategory('${t}','${g.id}')">🗑️</button>
+          </span>
+        </div>
+        ${branchesHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+async function renameCategory(type, groupId){
+  const g = findGroup(type, groupId);
+  if(!g) return;
+  const next = prompt('Νέο όνομα κατηγορίας:', g.label);
+  if(!next || !next.trim()) return;
+  g.label = next.trim();
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η κατηγορία ενημερώθηκε');
+}
+
+async function renameSubcategory(type, groupId, subId){
+  const g = findGroup(type, groupId);
+  if(!g || !g.subs) return;
+  const s = g.subs.find(x=>x.id===subId);
+  if(!s) return;
+  const next = prompt('Νέο όνομα υποκατηγορίας:', s.label);
+  if(!next || !next.trim()) return;
+  s.label = next.trim();
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η υποκατηγορία ενημερώθηκε');
+}
+
+async function addSubcategoryPrompt(type, groupId){
+  const g = findGroup(type, groupId);
+  if(!g) return;
+  const name = prompt('Όνομα νέας υποκατηγορίας για «' + g.label + '»:', '');
+  if(!name || !name.trim()) return;
+  if(!Array.isArray(g.subs)) g.subs = [];
+  g.subs.push({id: slugId('sub', name), label: name.trim()});
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Προστέθηκε υποκατηγορία');
+}
+
+async function deleteSubcategory(type, groupId, subId){
+  const g = findGroup(type, groupId);
+  if(!g || !Array.isArray(g.subs)) return;
+  const s = g.subs.find(x=>x.id===subId);
+  if(!s) return;
+  const affected = state.entries.filter(e=>e.type===type && e.groupId===groupId && e.subId===subId).length;
+  const msg = affected > 0
+    ? `Η υποκατηγορία «${s.label}» έχει ${affected} κινήσεις. Θα διαγραφεί και οι κινήσεις της θα μείνουν στον κορμό «${g.label}». Συνέχεια;`
+    : `Διαγραφή υποκατηγορίας «${s.label}»;`;
+  if(!confirm(msg)) return;
+  g.subs = g.subs.filter(x=>x.id!==subId);
+  if(g.subs.length===0) delete g.subs;
+  state.entries.forEach(e=>{
+    if(e.type===type && e.groupId===groupId && e.subId===subId) e.subId = null;
+  });
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η υποκατηγορία διαγράφηκε');
+}
+
+async function deleteCategory(type, groupId){
+  const list = groupsFor(type);
+  if(list.length <= 1){
+    showToast('⚠️ Πρέπει να παραμείνει τουλάχιστον μία κατηγορία');
+    return;
+  }
+  const g = list.find(x=>x.id===groupId);
+  if(!g) return;
+  const fallback = list.find(x=>x.id!==groupId);
+  const affected = state.entries.filter(e=>e.type===type && e.groupId===groupId).length;
+  const msg = affected > 0
+    ? `Η κατηγορία «${g.label}» έχει ${affected} κινήσεις. Θα διαγραφεί και οι κινήσεις της θα μεταφερθούν στην κατηγορία «${fallback.label}». Συνέχεια;`
+    : `Διαγραφή κατηγορίας «${g.label}»;`;
+  if(!confirm(msg)) return;
+  const updatedList = list.filter(x=>x.id!==groupId);
+  if(type==='income') INCOME_GROUPS = updatedList; else EXPENSE_GROUPS = updatedList;
+  state.entries.forEach(e=>{
+    if(e.type===type && e.groupId===groupId){
+      e.groupId = fallback.id;
+      e.subId = null;
+    }
+  });
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η κατηγορία διαγράφηκε');
+}
+
+function generateDemoEntries(){
+  const todayStr = localTodayStr();
+  const ym = todayStr.slice(0,7);
+  const prevDate = new Date();
+  prevDate.setMonth(prevDate.getMonth()-1);
+  const prevYm = prevDate.getFullYear()+'-'+String(prevDate.getMonth()+1).padStart(2,'0');
+  const dIn = (m, day)=> `${m}-${String(day).padStart(2,'0')}`;
+  return [
+    {id:uid(), date:dIn(prevYm, 2), amount:1850, groupId:'misthos', subId:null, description:'Μισθοδοσία', type:'income'},
+    {id:uid(), date:dIn(prevYm, 5), amount:94.40, groupId:'market', subId:null, description:'Μηνιαία ψώνια', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 9), amount:38.50, groupId:'kreopoleio', subId:null, description:'Κρέας & κοτόπουλο', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 14), amount:68.00, groupId:'revma', subId:'thes', description:'Λογαριασμός διαμερίσματος', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 18), amount:52.00, groupId:'kaysima', subId:null, description:'Πετρέλαιο κίνησης', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 22), amount:34.00, groupId:'eksodos', subId:null, description:'Ταβέρνα με φίλους', type:'expense'},
+    {id:uid(), date:dIn(ym, 1), amount:1900, groupId:'misthos', subId:null, description:'Μισθοδοσία', type:'income'},
+    {id:uid(), date:dIn(ym, 3), amount:112.60, groupId:'market', subId:null, description:'Super market εβδομάδας', type:'expense'},
+    {id:uid(), date:dIn(ym, 6), amount:24.80, groupId:'laiki', subId:null, description:'Φρούτα & λαχανικά', type:'expense'},
+    {id:uid(), date:dIn(ym, 10), amount:41.20, groupId:'ydreysi', subId:'xorio', description:'ΔΕΥΑ χωριού', type:'expense'},
+    {id:uid(), date:dIn(ym, 15), amount:29.90, groupId:'tilefona', subId:null, description:'Σταθερό & internet', type:'expense'},
+    {id:uid(), date:dIn(ym, 19), amount:65.00, groupId:'kaysima', subId:null, description:'Γέμισμα ρεζερβουάρ', type:'expense'},
+    {id:uid(), date:dIn(ym, 23), amount:18.50, groupId:'farmaka', subId:null, description:'Φαρμακείο', type:'expense'},
+    {id:uid(), date:dIn(ym, 25), amount:200, groupId:'charoula', subId:null, description:'Κατάθεση ΧΑΡΟΥΛΑ', type:'income'},
+    {id:uid(), date:dIn(ym, 27), amount:45, groupId:'charoula', subId:null, description:'Αγορά ΧΑΡΟΥΛΑ', type:'expense'}
+  ];
+}
+
+function renderAll(){
+  renderCurrentMonthKpi();
+  renderFilterCategoryOptions();
+  renderMonths();
+  renderYearlySelect();
+  renderYearlyTable();
+  renderAnalysisSelectors();
+  renderAnalysisTable();
+  renderStats();
+  renderCategoriesManager();
+}
+
+const LEGACY_CATEGORY_MAP = {
+  'super market': {g:'market'},
+  'κρεοπωλείο': {g:'kreopoleio'},
+  'λαϊκή': {g:'laiki'},
+  'ρεύμα θεσ/κη': {g:'revma', s:'thes'},
+  'ρεύμα θεσ/κης': {g:'revma', s:'thes'},
+  'ρεύμα χωριό': {g:'revma', s:'xorio'},
+  'φ. αέριο': {g:'aerio'},
+  'φ αέριο': {g:'aerio'},
+  'ύδρευση': {g:'ydreysi', s:'thes'},
+  'ύδρευση θεσ/κης': {g:'ydreysi', s:'thes'},
+  'ύδρευση χωριό': {g:'ydreysi', s:'xorio'},
+  'τηλέφωνα/internet': {g:'tilefona'},
+  'τηλέφωνα / internet': {g:'tilefona'},
+  'φάρμακα/υγεία': {g:'farmaka'},
+  'φάρμακα / υγεία': {g:'farmaka'},
+  'ένδυση': {g:'endysi'},
+  'υπόδυση': {g:'ypodysi'},
+  'ενφια': {g:'enfia_eforia', s:'enfia'},
+  'εφορια': {g:'enfia_eforia', s:'eforia'},
+  'καύσιμα/συντήρηση ιχ': {g:'kaysima'},
+  'καύσιμα / συντήρηση ιχ': {g:'kaysima'},
+  'καφέ/ταβέρνα/έξοδοι': {g:'eksodos'},
+  'έξοδος/ταβέρνα/cafe': {g:'eksodos'},
+  'έξοδος / ταβέρνα / café': {g:'eksodos'},
+  'διάφορα': {g:'diafora'},
+  'μισθός': {g:'misthos'},
+  'έκτακτο έσοδο': {g:'ektakto'},
+  'άλλο έσοδο': {g:'allo'}
+};
+function normKey(s){ return String(s||'').trim().toLowerCase().replace(/\s+/g,' '); }
+function resolveCategory(catRaw, subRaw, type){
+  const groups = groupsFor(type);
+  const cat = normKey(catRaw), sub = normKey(subRaw);
+  if(sub){
+    const g = groups.find(g=>normKey(g.label)===cat);
+    if(g && g.subs){
+      const s = g.subs.find(s=>normKey(s.label)===sub);
+      if(s) return {groupId:g.id, subId:s.id};
+    }
+  }
+  const gExact = groups.find(g=>normKey(g.label)===cat);
+  if(gExact) return {groupId:gExact.id, subId:null};
+  const legacy = LEGACY_CATEGORY_MAP[cat];
+  if(legacy && groups.some(g=>g.id===legacy.g)) return {groupId:legacy.g, subId:legacy.s||null};
+  return null;
+}
+function normalizeDate(raw){
+  if(raw instanceof Date && !isNaN(raw)){
+    return raw.getFullYear()+'-'+String(raw.getMonth()+1).padStart(2,'0')+'-'+String(raw.getDate()).padStart(2,'0');
+  }
+  const s = String(raw||'').trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  const m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
+  if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+  return localTodayStr();
+}
+function readFileAsArrayBuffer(file){
+  return new Promise((resolve, reject)=>{
+    const r = new FileReader();
+    r.onload = ()=>resolve(r.result);
+    r.onerror = reject;
+    r.readAsArrayBuffer(file);
+  });
+}
+async function parseSpreadsheetRows(file){
+  const buf = await readFileAsArrayBuffer(file);
+  const wb = XLSX.read(buf, {type:'array', cellDates:true});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, {defval:''});
+}
+function mapRowToEntry(row){
+  const dateRaw = row['Ημερομηνία'] ?? row['ΗΜΕΡΟΜΗΝΙΑ'] ?? row['Date'] ?? '';
+  const typeRaw = String(row['Τύπος'] ?? row['ΤΥΠΟΣ'] ?? row['Type'] ?? '').trim();
+  const catRaw = String(row['Κατηγορία'] ?? row['ΚΑΤΗΓΟΡΙΑ'] ?? row['Category'] ?? '').trim();
+  const subRaw = String(row['Υποκατηγορία'] ?? row['ΥΠΟΚΑΤΗΓΟΡΙΑ'] ?? '').trim();
+  const desc = String(row['Περιγραφή'] ?? row['ΠΕΡΙΓΡΑΦΗ'] ?? row['Description'] ?? '').trim();
+  const amountRaw = row['Ποσό'] ?? row['ΠΟΣΟ'] ?? row['Amount'] ?? 0;
+  const type = /έσοδ|esod/i.test(typeRaw) ? 'income' : 'expense';
+  const amount = typeof amountRaw === 'number' ? amountRaw : parseAmount(String(amountRaw));
+  const date = normalizeDate(dateRaw);
+  const resolved = resolveCategory(catRaw, subRaw, type);
+  if(!resolved) return null;
+  if(!(date && amount>0)) return null;
+  return { id: uid(), date, amount, groupId: resolved.groupId, subId: resolved.subId, description: desc, type };
+}
+function entrySignature(e){
+  return [e.date, e.type, e.groupId, e.subId||'', Number(e.amount).toFixed(2), (e.description||'').trim().toLowerCase()].join('|');
+}
+function mergeIncomingEntries(rawList){
+  const existingSigs = new Set(state.entries.map(entrySignature));
+  const uniqueToAdd = [];
+  let duplicates = 0;
+  rawList.forEach(item=>{
+    if(!item || !item.date || typeof item.amount!=='number' || !(item.amount>0) || !item.groupId || !item.type) return;
+    const normalized = {
+      id: item.id || uid(),
+      date: normalizeDate(item.date),
+      amount: item.amount,
+      groupId: item.groupId,
+      subId: item.subId || null,
+      description: item.description || '',
+      type: item.type === 'income' ? 'income' : 'expense'
+    };
+    const sig = entrySignature(normalized);
+    if(existingSigs.has(sig)){ duplicates++; return; }
+    existingSigs.add(sig);
+    uniqueToAdd.push(normalized);
+  });
+  return { uniqueToAdd, duplicates };
+}
+
+document.getElementById('tabExpense').addEventListener('click', ()=>{ state.editingId=null; document.getElementById('cancelEditBtn').style.display='none'; setActiveType('expense'); });
+document.getElementById('tabIncome').addEventListener('click', ()=>{ state.editingId=null; document.getElementById('cancelEditBtn').style.display='none'; setActiveType('income'); });
+document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+document.getElementById('entryForm').addEventListener('submit', async (ev)=>{
+  ev.preventDefault();
+  const date = document.getElementById('entryDate').value;
+  const amount = parseAmount(document.getElementById('entryAmount').value);
+  const [groupId, subId] = document.getElementById('entryCategory').value.split(':');
+  const description = document.getElementById('entryDesc').value.trim();
+  if(!date || amount<=0){ showToast('⚠️ Συμπλήρωσε ημερομηνία και ποσό μεγαλύτερο από 0'); return; }
+  if(state.editingId){
+    const e = state.entries.find(x=>x.id===state.editingId);
+    Object.assign(e, {date, amount, groupId, subId: subId||null, description, type: state.activeType});
+    showToast('Η κίνηση ενημερώθηκε');
+  }else{
+    state.entries.push({ id: uid(), date, amount, groupId, subId: subId||null, description, type: state.activeType });
+    showToast(state.activeType==='income' ? 'Το έσοδο αποθηκεύτηκε' : 'Το έξοδο αποθηκεύτηκε');
+  }
+  await saveData();
+  resetForm();
+  renderAll();
+});
+
+document.getElementById('searchInput').addEventListener('input', renderMonths);
+document.getElementById('filterCategory').addEventListener('change', renderMonths);
+document.getElementById('filterType').addEventListener('change', renderMonths);
+document.getElementById('yearlySelect').addEventListener('change', renderYearlyTable);
+document.getElementById('analysisGroup').addEventListener('change', renderAnalysisTable);
+document.getElementById('analysisYear').addEventListener('change', renderAnalysisTable);
+document.getElementById('statsPeriod').addEventListener('change', renderStats);
+document.getElementById('catManageType').addEventListener('change', renderCategoriesManager);
+
+document.getElementById('addCatBtn').addEventListener('click', async ()=>{
+  const t = document.getElementById('catManageType').value || 'expense';
+  const name = (document.getElementById('newCatName').value||'').trim();
+  const subName = (document.getElementById('newSubName').value||'').trim();
+  if(!name){ showToast('⚠️ Γράψε όνομα κατηγορίας'); return; }
+  const list = groupsFor(t);
+  const newGroup = { id: slugId(t==='income'?'inc':'exp', name), label: name };
+  if(subName){
+    newGroup.subs = [{ id: slugId('sub', subName), label: subName }];
+  }
+  list.push(newGroup);
+  document.getElementById('newCatName').value = '';
+  document.getElementById('newSubName').value = '';
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Προστέθηκε η κατηγορία «'+name+'»');
+});
+
+document.getElementById('resetCategoriesBtn').addEventListener('click', async ()=>{
+  if(!confirm('Επαναφορά προεπιλεγμένων κατηγοριών;')) return;
+  EXPENSE_GROUPS = cloneGroups(DEFAULT_EXPENSE_GROUPS);
+  INCOME_GROUPS = cloneGroups(DEFAULT_INCOME_GROUPS);
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Οι κατηγορίες επανήλθαν');
+});
+
+document.getElementById('syncUrlInput').addEventListener('change', (ev)=>{
+  try{ localStorage.setItem(SYNC_URL_KEY, ev.target.value.trim()); }catch(_){}
+});
+
+document.getElementById('syncNowBtn').addEventListener('click', async ()=>{
+  const url = (document.getElementById('syncUrlInput').value||'').trim();
+  try{ localStorage.setItem(SYNC_URL_KEY, url); }catch(_){}
+  if(!url){ showToast('⚠️ Βάλε πρώτα URL του Google Apps Script'); return; }
+  try{
+    showToast('Γίνεται συγχρονισμός...');
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({ action: 'sync', entries: state.entries })
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    const remoteEntries = Array.isArray(data.entries) ? data.entries : [];
+    const { uniqueToAdd } = mergeIncomingEntries(remoteEntries);
+    if(uniqueToAdd.length>0){
+      state.entries.push(...uniqueToAdd);
+      await saveData();
+      renderAll();
+    }
+    showToast('Ο συγχρονισμός ολοκληρώθηκε (+' + uniqueToAdd.length + ' νέες)');
+  }catch(err){
+    console.error(err);
+    showToast('⚠️ Αποτυχία συγχρονισμού — έλεγξε το URL και τα δικαιώματα');
+  }
+});
+
+document.getElementById('exportExcelBtn').addEventListener('click', ()=>{
+  if(state.entries.length===0){ showToast('Δεν υπάρχουν δεδομένα για εξαγωγή'); return; }
+  const rows = [...state.entries].sort((a,b)=>a.date.localeCompare(b.date)).map(e=>{
+    const g = findGroup(e.type, e.groupId);
+    const sub = (g && g.subs && e.subId) ? (g.subs.find(s=>s.id===e.subId)||{}).label || '' : '';
+    return {
+      'Ημερομηνία': e.date.split('-').reverse().join('/'),
+      'Τύπος': e.type==='income' ? 'Έσοδο' : 'Έξοδο',
+      'Κατηγορία': g ? g.label : e.groupId,
+      'Υποκατηγορία': sub,
+      'Περιγραφή': e.description||'',
+      'Ποσό': e.amount
+    };
+  });
+  const ws = XLSX.utils.json_to_sheet(rows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Οικονόμος');
+  XLSX.writeFile(wb, 'oikonomos_' + localTodayStr() + '.xlsx');
+});
+
+document.getElementById('exportJsonBtn').addEventListener('click', ()=>{
+  if(state.entries.length===0){ showToast('Δεν υπάρχουν δεδομένα για εξαγωγή'); return; }
+  const blob = new Blob([JSON.stringify(state.entries, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'oikonomos_' + localTodayStr() + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById('importFile').addEventListener('change', async (ev)=>{
+  const file = ev.target.files[0];
+  if(!file) return;
+  const ext = (file.name.split('.').pop()||'').toLowerCase();
+  try{
+    let toAdd = [];
+    let unresolved = 0;
+    if(ext === 'json'){
+      const text = await file.text();
+      const data = JSON.parse(text);
+      if(!Array.isArray(data)) throw new Error('bad format');
+      data.forEach(item=>{
+        if(item && item.date && typeof item.amount==='number' && item.groupId && item.type){
+          toAdd.push({ id: uid(), date: normalizeDate(item.date), amount: item.amount, groupId: item.groupId, subId: item.subId||null, description: item.description||'', type: item.type });
+        }else{
+          const entry = mapRowToEntry(item||{});
+          if(entry) toAdd.push(entry);
+          else unresolved++;
+        }
+      });
+    }else if(ext==='xlsx' || ext==='xls' || ext==='csv'){
+      const rows = await parseSpreadsheetRows(file);
+      rows.forEach(row=>{
+        const entry = mapRowToEntry(row);
+        if(entry) toAdd.push(entry);
+        else if(Object.values(row).some(v=>String(v).trim()!=='')) unresolved++;
+      });
+    }else{
+      showToast('⚠️ Μη υποστηριζόμενος τύπος αρχείου');
+      ev.target.value=''; return;
+    }
+    if(toAdd.length>0){
+      const { uniqueToAdd, duplicates } = mergeIncomingEntries(toAdd);
+      if(uniqueToAdd.length>0){
+        state.entries.push(...uniqueToAdd);
+        await saveData();
+        renderAll();
+      }
+      let msg = uniqueToAdd.length>0 ? `Εισήχθησαν ${uniqueToAdd.length} κινήσεις` : 'Καμία νέα κίνηση';
+      if(duplicates) msg += ` (${duplicates} υπήρχαν ήδη και παραλείφθηκαν)`;
+      if(unresolved) msg += ` (${unresolved} γραμμές αγνοήθηκαν)`;
+      showToast(msg);
+    }else{
+      showToast('⚠️ Δεν βρέθηκαν έγκυρες εγγραφές στο αρχείο');
+    }
+  }catch(e){
+    console.error(e);
+    showToast('⚠️ Σφάλμα ανάγνωσης αρχείου');
+  }
+  ev.target.value = '';
+});
+
+document.getElementById('loadDemoBtn').addEventListener('click', async ()=>{
+  if(state.entries.length > 0 && !confirm('Θα προστεθούν δοκιμαστικές (Demo) καταχωρήσεις στις υπάρχουσες. Συνέχεια;')) return;
+  const demo = generateDemoEntries();
+  const { uniqueToAdd } = mergeIncomingEntries(demo);
+  if(uniqueToAdd.length > 0){
+    state.entries.push(...uniqueToAdd);
+    await saveData();
+    renderAll();
+  }
+  showToast('Φορτώθηκαν ' + uniqueToAdd.length + ' Demo κινήσεις');
+});
+
+document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
+  if(!confirm('Θα διαγραφούν ΟΛΕΣ οι καταχωρήσεις σε αυτή τη συσκευή. Συνέχεια;')) return;
+  if(!confirm('Είσαι σίγουρος/η; Η ενέργεια δεν αναιρείται.')) return;
+  state.entries = [];
+  await saveData();
+  renderAll();
+  showToast('Όλα τα δεδομένα διαγράφηκαν');
+});
+
+(async function init(){
+  document.getElementById('monthsContainer').innerHTML = '<div class="card empty">Φόρτωση...</div>';
+  await loadData();
+  updateStorageBanner();
+  setActiveType('expense');
+  document.getElementById('entryDate').value = localTodayStr();
+  const today = new Date();
+  document.getElementById('stampDate').innerHTML = String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'<br>'+today.getFullYear();
+  renderAll();
+})();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
