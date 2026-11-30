@@ -1258,19 +1258,37 @@ document.getElementById('syncUrlInput').addEventListener('change', (ev)=>{
   try{ localStorage.setItem(SYNC_URL_KEY, ev.target.value.trim()); }catch(_){}
 });
 
-document.getElementById('syncNowBtn').addEventListener('click', async ()=>{
+ document.getElementById('syncNowBtn').addEventListener('click', async ()=>{
   const url = (document.getElementById('syncUrlInput').value||'').trim();
   try{ localStorage.setItem(SYNC_URL_KEY, url); }catch(_){}
   if(!url){ showToast('⚠️ Βάλε πρώτα URL του Google Apps Script'); return; }
   try{
     showToast('Γίνεται συγχρονισμός...');
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {'Content-Type': 'text/plain;charset=utf-8'},
-      body: JSON.stringify({ action: 'sync', entries: state.entries })
-    });
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data = await res.json();
+    let data = null;
+    try{
+      const res = await fetch(url, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: {'Content-Type': 'text/plain;charset=utf-8'},
+        body: JSON.stringify({ action: 'sync', entries: state.entries })
+      });
+      if(res.ok) data = await res.json();
+    }catch(_){}
+
+    if(!data || !Array.isArray(data.entries)){
+      const compact = state.entries.map(e=>({
+        id: e.id, date: e.date, amount: e.amount,
+        groupId: e.groupId, subId: e.subId || null,
+        description: e.description || '', type: e.type
+      }));
+      const q = encodeURIComponent(JSON.stringify({ entries: compact }));
+      const sep = url.includes('?') ? '&' : '?';
+      const getUrl = (q.length < 6500) ? (url + sep + 'payload=' + q) : url;
+      const resGet = await fetch(getUrl, { method: 'GET', redirect: 'follow' });
+      if(!resGet.ok) throw new Error('HTTP '+resGet.status);
+      data = await resGet.json();
+    }
+
     const remoteEntries = Array.isArray(data.entries) ? data.entries : [];
     const { uniqueToAdd } = mergeIncomingEntries(remoteEntries);
     if(uniqueToAdd.length>0){
