@@ -38,7 +38,7 @@
     font-family:var(--font-sans); font-size:15px; line-height:1.45;
     padding-bottom:3rem;
   }
-  .wrap{max-width:520px; margin:0 auto;}
+  .wrap{max-width:540px; margin:0 auto;}
   header.cover{
     background:var(--cover); color:var(--paper-light);
     padding:1.6rem 1.2rem 1.9rem; position:relative; overflow:hidden;
@@ -72,11 +72,20 @@
     background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
     padding:1rem; margin-bottom:1rem;
   }
-  h2.section-title{
-    font-family:var(--font-display); font-size:19px; margin:0 0 .8rem; color:var(--ink);
-    display:flex; align-items:center; gap:.5rem;
+  .kpi-strip{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:.45rem; margin-bottom:.85rem;
   }
-  h2.section-title .bar{width:4px; height:16px; background:var(--gold); display:inline-block; border-radius:2px;}
+  .kpi-box{
+    background:var(--paper-light); border:1px solid var(--line); border-radius:8px;
+    padding:.45rem .5rem; text-align:center; min-width:0;
+  }
+  .kpi-box .kl{display:block; font-size:11px; color:var(--ink-soft);}
+  .kpi-box .kv{
+    display:block; font-family:var(--font-mono); font-weight:700; font-size:12.5px;
+    margin-top:.1rem; white-space:nowrap;
+  }
+  .kpi-box .kv.inc{color:var(--green);}
+  .kpi-box .kv.exp{color:var(--red);}
   .tabs{display:flex; gap:0; border-bottom:1px solid var(--line); margin-bottom:1rem;}
   .tab{
     flex:1; text-align:center; padding:.6rem .4rem; font-weight:600; font-size:14px;
@@ -92,6 +101,7 @@
   }
   input:focus, select:focus{outline:2px solid var(--gold); outline-offset:1px;}
   .row2{display:grid; grid-template-columns:1fr 1fr; gap:.7rem;}
+  .row3{display:grid; grid-template-columns:1fr 1fr auto; gap:.5rem; align-items:end;}
   button.primary{
     width:100%; margin-top:1rem; padding:.8rem; border:none; border-radius:8px;
     font-weight:700; font-size:15px; cursor:pointer; color:var(--paper-light);
@@ -112,16 +122,23 @@
   details > summary::-webkit-details-marker{display:none;}
   summary .chev{font-size:12px; color:var(--ink-soft); transition:transform .15s;}
   details[open] summary .chev{transform:rotate(90deg);}
-  .month-meta{display:flex; gap:.9rem; font-family:var(--font-mono); font-size:12px; color:var(--ink-soft);}
+  .month-meta{display:flex; gap:.75rem; font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); align-items:center;}
+  .month-meta span, .month-meta b{white-space:nowrap;}
   .month-meta b{font-weight:700;}
   .month-meta .inc{color:var(--green);}
   .month-meta .exp{color:var(--red);}
   .details-inner{padding:0 .9rem .9rem;}
   .catbreak{border-top:1px dashed var(--line); padding-top:.6rem; margin-top:.2rem;}
-  .catline{display:flex; justify-content:space-between; padding:.2rem 0; font-size:13px;}
+  .catline{display:flex; justify-content:space-between; gap:.5rem; padding:.2rem 0; font-size:13px;}
   .catline.sub{padding-left:1rem; color:var(--ink-soft); font-size:12.5px;}
-  .catline .amt{font-family:var(--font-mono);}
-  .entries{margin-top:.7rem; border-top:1px solid var(--line); padding-top:.5rem;}
+  .catline .amt{font-family:var(--font-mono); white-space:nowrap;}
+  .toggle-entries-btn{
+    width:100%; margin-top:.65rem; padding:.5rem .7rem; border:1px solid var(--line);
+    border-radius:8px; background:var(--paper-light); font-size:12.5px; font-weight:600;
+    color:var(--ink); cursor:pointer; display:flex; justify-content:space-between; align-items:center;
+  }
+  .entries{margin-top:.5rem; border-top:1px solid var(--line); padding-top:.5rem;}
+  .entries.collapsed{display:none;}
   .entry{
     display:block; padding:.4rem .6rem; border-radius:6px; margin-bottom:.25rem; cursor:pointer;
   }
@@ -132,14 +149,14 @@
   .entry .amt.separate{color:var(--gold);}
   .sepbox{display:block; margin-top:.6rem; padding:.5rem .6rem; border:1px dashed var(--gold); border-radius:6px; background:#F6EFD8; font-size:13px; font-weight:600;}
   .sepbox .seph{font-weight:700; margin-bottom:.3rem;}
-  .sepbox .sepl{display:flex; justify-content:space-between; padding:.1rem 0; font-weight:500;}
+  .sepbox .sepl{display:flex; justify-content:space-between; gap:.5rem; padding:.1rem 0; font-weight:500;}
   .sepbox .sepl.tot{border-top:1px solid var(--gold); margin-top:.2rem; padding-top:.3rem; font-weight:700;}
   .sepbox small{font-weight:400; color:var(--ink-soft);}
-  .sepbox .amt{font-family:var(--font-mono); color:var(--gold);}
+  .sepbox .amt{font-family:var(--font-mono); color:var(--gold); white-space:nowrap;}
   .entry .left{display:flex; align-items:baseline; gap:.5rem; min-width:0; flex:1;}
   .entry .cat{font-weight:600; font-size:13.5px; flex-shrink:0; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .entry .desc{font-size:12.5px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
-  .entry .amt{font-family:var(--font-mono); font-weight:700; font-size:14px; flex-shrink:0;}
+  .entry .amt{font-family:var(--font-mono); font-weight:700; font-size:13.5px; flex-shrink:0; white-space:nowrap;}
   .entry .amt.expense{color:var(--red);}
   .entry .amt.income{color:var(--green);}
   .entry .actions{display:none; justify-content:flex-end; gap:.4rem; margin-top:.4rem;}
@@ -147,52 +164,80 @@
   .dayhead{display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin:.8rem 0 .35rem; padding-bottom:.2rem; border-bottom:1px solid var(--line); font-size:12px; font-weight:700; color:var(--ink-soft);}
   .dayhead:first-child{margin-top:0;}
   .dayhead .dt{font-family:var(--font-display); font-size:13px; color:var(--ink);}
-  .dayhead .tot{font-family:var(--font-mono); display:flex; gap:.6rem;}
+  .dayhead .tot{font-family:var(--font-mono); display:flex; gap:.6rem; flex-wrap:wrap; justify-content:flex-end;}
+  .dayhead .tot span{white-space:nowrap;}
   .dayhead .tot .neg{color:var(--red);}
   .dayhead .tot .pos{color:var(--green);}
   .dayhead .tot .sep{color:var(--gold);}
   .icon-btn{
     border:1px solid var(--line); background:var(--card); border-radius:6px; width:32px; height:32px;
-    cursor:pointer; font-size:14px; color:var(--ink-soft);
+    cursor:pointer; font-size:14px; color:var(--ink-soft); flex-shrink:0;
   }
-  .filters{display:flex; gap:.5rem; margin-bottom:.8rem;}
+  .icon-btn.danger{color:var(--red); background:var(--red-bg); border-color:#DFB7AC;}
+  .filters{display:grid; grid-template-columns:1.2fr 1fr auto; gap:.45rem; margin-bottom:.8rem;}
   .filters input, .filters select{font-size:13px; padding:.5rem;}
-  table.ytable{width:100%; border-collapse:collapse; font-size:13px;}
-  table.ytable th, table.ytable td{padding:.4rem .3rem; text-align:right; border-bottom:1px solid var(--line); font-family:var(--font-mono);}
-  table.ytable th:first-child, table.ytable td:first-child{text-align:left; font-family:var(--font-sans);}
-  table.ytable tfoot td{font-weight:700; border-top:2px solid var(--ink); border-bottom:none;}
+  .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:8px; background:var(--paper-light);}
+  table.ytable{width:100%; border-collapse:collapse; font-size:12.5px; min-width:340px;}
+  table.ytable th, table.ytable td{
+    padding:.42rem .45rem; text-align:right; border-bottom:1px solid var(--line);
+    font-family:var(--font-mono); white-space:nowrap;
+  }
+  table.ytable th{font-family:var(--font-sans); font-size:11.5px; color:var(--ink-soft); background:var(--card);}
+  table.ytable th:first-child, table.ytable td:first-child{
+    text-align:left; font-family:var(--font-sans); position:sticky; left:0;
+    background:var(--card); z-index:1; border-right:1px solid var(--line);
+  }
+  table.ytable tbody tr:nth-child(even) td{background:rgba(251,249,243,.55);}
+  table.ytable tbody tr:nth-child(even) td:first-child{background:var(--card);}
+  table.ytable tfoot td{font-weight:700; border-top:2px solid var(--ink); border-bottom:none; background:var(--card);}
   .empty{text-align:center; color:var(--ink-soft); padding:1.5rem 1rem; font-size:14px;}
   .export-grid{display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin-bottom:.7rem;}
   .import-row{display:flex; gap:.5rem; align-items:center; margin-top:.5rem;}
-  .danger-zone{margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--line);}
-  .danger-zone button{background:var(--red-bg); color:var(--red); border:1px solid var(--red);}
+  .danger-zone{margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--line); display:flex; flex-wrap:wrap; gap:.5rem;}
+  .danger-zone button.del-btn{background:var(--red-bg); color:var(--red); border:1px solid var(--red);}
+  .cat-manage-item{
+    border:1px solid var(--line); border-radius:8px; padding:.55rem .65rem;
+    margin-bottom:.45rem; background:var(--paper-light);
+  }
+  .cat-manage-top{display:flex; justify-content:space-between; align-items:center; gap:.5rem; font-weight:600; font-size:13.5px;}
+  .cat-subs-list{display:flex; flex-wrap:wrap; gap:.35rem; margin-top:.45rem;}
+  .sub-pill{
+    display:inline-flex; align-items:center; gap:.2rem; font-size:12px;
+    background:var(--card); border:1px solid var(--line); border-radius:6px;
+    padding:.18rem .4rem; color:var(--ink-soft);
+  }
+  .mini-act{
+    border:none; background:none; cursor:pointer; font-size:11px; padding:0 .12rem; color:var(--ink-soft);
+  }
+  .mini-act.del{color:var(--red);}
   footer.note{padding:1rem 1.2rem 2rem; font-size:11.5px; color:var(--ink-soft); text-align:center; line-height:1.6;}
   .toast{
     position:fixed; bottom:1rem; left:50%; transform:translateX(-50%);
     background:var(--cover); color:var(--paper-light); padding:.6rem 1.1rem; border-radius:8px;
     font-size:13px; z-index:50; opacity:0; pointer-events:none; transition:opacity .25s;
+    max-width:92vw; text-align:center;
   }
   .toast.show{opacity:1;}
-  select#analysisYear, select#analysisGroup, select#yearlySelect{width:auto; display:inline-block; margin-right:.5rem;}
+  select#analysisYear, select#analysisGroup, select#yearlySelect, select#catManageType{width:auto; display:inline-block; margin-right:.4rem;}
   .month-strip{display:flex; gap:.4rem; overflow-x:auto; padding-bottom:.3rem;}
   .month-pill{flex:0 0 auto; background:var(--paper-light); border:1px solid var(--line); border-radius:8px; padding:.4rem .65rem; text-align:center;}
   .month-pill .mlabel{display:block; color:var(--ink-soft); font-size:10px; letter-spacing:.05em; font-family:var(--font-mono);}
-  .month-pill .mval{display:block; font-weight:700; color:var(--red); font-family:var(--font-mono); font-size:13px;}
+  .month-pill .mval{display:block; font-weight:700; color:var(--red); font-family:var(--font-mono); font-size:13px; white-space:nowrap;}
   .month-pill.total{background:var(--cover); border-color:var(--cover);}
   .month-pill.total .mlabel{color:#B9C9BB;}
   .month-pill.total .mval{color:var(--paper-light);}
   .stat-chips{display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-bottom:.9rem;}
-  .stat-chip{background:var(--paper-light); border:1px solid var(--line); border-radius:8px; padding:.5rem .65rem;}
+  .stat-chip{background:var(--paper-light); border:1px solid var(--line); border-radius:8px; padding:.5rem .65rem; min-width:0;}
   .stat-chip .k{display:block; font-size:11px; color:var(--ink-soft);}
-  .stat-chip .v{display:block; font-family:var(--font-mono); font-weight:700; font-size:14px; margin-top:.1rem;}
-  .stat-chip .s{display:block; font-size:11.5px; color:var(--ink-soft);}
+  .stat-chip .v{display:block; font-family:var(--font-mono); font-weight:700; font-size:13.5px; margin-top:.1rem;}
+  .stat-chip .s{display:block; font-size:11.5px; color:var(--ink-soft); white-space:nowrap;}
   .donut-wrap{display:flex; justify-content:center; margin-bottom:.6rem;}
   .legend-row{display:flex; align-items:center; gap:.5rem; padding:.3rem 0; border-bottom:1px dashed var(--line); font-size:13px;}
   .legend-row:last-child{border-bottom:none;}
   .legend-row .dot{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
   .legend-row .nm{flex:1; min-width:0;}
-  .legend-row .pc{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); width:3rem; text-align:right;}
-  .legend-row .am{font-family:var(--font-mono); font-weight:600; width:6.2rem; text-align:right;}
+  .legend-row .pc{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); width:3rem; text-align:right; white-space:nowrap;}
+  .legend-row .am{font-family:var(--font-mono); font-weight:600; width:6.6rem; text-align:right; white-space:nowrap;}
   .subhead{font-size:12px; color:var(--ink-soft); margin-bottom:.6rem;}
 </style>
 </head>
@@ -207,14 +252,13 @@
 </header>
 <div class="perforation"></div>
 
-<div class="perforation"></div>
-
 <div id="storageBanner" style="display:none; background:#F5E3DD; color:var(--red); font-size:12.5px; padding:.7rem 1.2rem; text-align:center; line-height:1.5;">
   ⚠️ Ο browser σου μπλόκαρε την τοπική αποθήκευση εδώ (συχνά συμβαίνει σε ιδιωτική περιήγηση) — οι καταχωρήσεις θα κρατηθούν μόνο όσο έχεις ανοιχτή τη σελίδα. Εξήγαγε σε JSON τακτικά (ενότητα «Εξαγωγή / Εισαγωγή») για να μη χάνεις δεδομένα.
 </div>
 
 <section id="formSection">
   <div class="card">
+    <div id="currentMonthKpi" class="kpi-strip"></div>
     <div class="tabs">
       <button class="tab active" data-type="expense" id="tabExpense">Έξοδο</button>
       <button class="tab" data-type="income" id="tabIncome">Έσοδο</button>
@@ -249,6 +293,11 @@
       <div class="filters">
         <input type="text" id="searchInput" placeholder="Αναζήτηση σε περιγραφή...">
         <select id="filterCategory"><option value="">Όλες οι κατηγορίες</option></select>
+        <select id="filterType">
+          <option value="">Όλα</option>
+          <option value="expense">Έξοδα</option>
+          <option value="income">Έσοδα</option>
+        </select>
       </div>
       <div id="monthsContainer"></div>
     </div>
@@ -262,7 +311,7 @@
       <label for="yearlySelect" style="display:inline;">Έτος</label>
       <select id="yearlySelect"></select>
       <div id="monthStrip" class="month-strip" style="margin-top:.6rem;"></div>
-      <div id="yearlyTableWrap" style="margin-top:.9rem; overflow-x:auto;"></div>
+      <div id="yearlyTableWrap" style="margin-top:.9rem;"></div>
     </div>
   </details>
 </section>
@@ -284,15 +333,49 @@
       <div class="subhead">Μηνιαία &amp; ετήσια ανάλυση για μία κατηγορία (π.χ. ΕΝΦΙΑ/ΕΦΟΡΙΑ, Ρεύμα, Ύδρευση)</div>
       <select id="analysisGroup"></select>
       <select id="analysisYear"></select>
-      <div id="analysisTableWrap" style="margin-top:.7rem; overflow-x:auto;"></div>
+      <div id="analysisTableWrap" style="margin-top:.7rem;"></div>
+    </div>
+  </details>
+</section>
+
+<section>
+  <details id="categoriesDetails">
+    <summary><span>Κατηγορίες</span><span class="chev">▸</span></summary>
+    <div class="details-inner">
+      <div class="subhead">Προσθήκη, επεξεργασία ή διαγραφή κατηγοριών και υποκατηγοριών</div>
+      <div style="margin-bottom:.6rem; display:flex; flex-wrap:wrap; gap:.4rem; align-items:center;">
+        <select id="catManageType">
+          <option value="expense">Έξοδα</option>
+          <option value="income">Έσοδα</option>
+        </select>
+        <button type="button" class="secondary" id="resetCategoriesBtn">Επαναφορά προεπιλογών</button>
+      </div>
+      <div class="row3" style="margin-bottom:.7rem;">
+        <div>
+          <label for="newCatName" style="margin-top:0;">Νέα κατηγορία</label>
+          <input type="text" id="newCatName" placeholder="π.χ. Κήπος / Σπίτι">
+        </div>
+        <div>
+          <label for="newSubName" style="margin-top:0;">Πρώτη υποκατηγορία (προαιρ.)</label>
+          <input type="text" id="newSubName" placeholder="π.χ. Νευροκόπι">
+        </div>
+        <button type="button" class="secondary" id="addCatBtn">+ Προσθήκη</button>
+      </div>
+      <div id="categoriesManageList"></div>
     </div>
   </details>
 </section>
 
 <section>
   <details id="exportDetails">
-    <summary><span>Εξαγωγή / Εισαγωγή</span><span class="chev">▸</span></summary>
+    <summary><span>Εξαγωγή / Εισαγωγή / Συγχρονισμός</span><span class="chev">▸</span></summary>
     <div class="details-inner">
+      <div class="subhead">Συγχρονισμός μέσω Google Apps Script (προαιρετικό)</div>
+      <div class="import-row" style="margin-top:0; margin-bottom:.7rem;">
+        <input type="url" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+        <button type="button" class="secondary" id="syncNowBtn">🔄 Συγχρονισμός</button>
+      </div>
+
       <div class="subhead">Εξαγωγή όλων των καταχωρήσεων</div>
       <div class="export-grid">
         <button class="secondary" id="exportExcelBtn">⬇️ Excel (.xlsx)</button>
@@ -303,22 +386,23 @@
         <input type="file" id="importFile" accept="application/json,.json,.xlsx,.csv,.xls">
       </div>
       <div class="danger-zone">
-        <button class="secondary" id="clearAllBtn">🗑️ Διαγραφή όλων των δεδομένων</button>
+        <button type="button" class="secondary" id="loadDemoBtn">🧪 Φόρτωση Demo δεδομένων</button>
+        <button type="button" class="secondary del-btn" id="clearAllBtn">🗑️ Διαγραφή όλων των δεδομένων</button>
       </div>
     </div>
   </details>
 </section>
 
 <footer class="note">
-  Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα έχεις και στο κινητό της συζύγου, κάνε «Εξαγωγή JSON» εδώ και «Εισαγωγή» εκεί (και αντίστροφα όποτε προστίθενται νέες κινήσεις) — δεν γίνεται αυτόματος συγχρονισμός ανάμεσα σε συσκευές.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-12-5</div>
+  Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα έχεις και στο άλλο κινητό, μπορείς είτε να ρυθμίσεις σύνδεσμο συγχρονισμού Google Apps Script είτε να κάνεις «Εξαγωγή JSON» εδώ και «Εισαγωγή» εκεί.
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-30-2</div>
 </footer>
 
 </div>
 <div class="toast" id="toast"></div>
 
 <script>
-const EXPENSE_GROUPS = [
+const DEFAULT_EXPENSE_GROUPS = [
   {id:'market', label:'Super Market'},
   {id:'kreopoleio', label:'Κρεοπωλείο'},
   {id:'laiki', label:'Λαϊκή'},
@@ -335,7 +419,7 @@ const EXPENSE_GROUPS = [
   {id:'diafora', label:'Διάφορα'},
   {id:'charoula', label:'ΧΑΡΟΥΛΑ', separate:true}
 ];
-const INCOME_GROUPS = [
+const DEFAULT_INCOME_GROUPS = [
   {id:'misthos', label:'Μισθός'},
   {id:'ektakto', label:'Έκτακτο έσοδο'},
   {id:'allo', label:'Άλλο έσοδο'},
@@ -344,9 +428,26 @@ const INCOME_GROUPS = [
 const MONTH_NAMES = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
 const MONTH_ABBR = ['ΙΑΝ','ΦΕΒ','ΜΑΡ','ΑΠΡ','ΜΑΪ','ΙΟΥΝ','ΙΟΥΛ','ΑΥΓ','ΣΕΠ','ΟΚΤ','ΝΟΕ','ΔΕΚ'];
 
-let state = { entries: [], activeType: 'expense', editingId: null };
+const STORAGE_KEY = 'oikonomos_entries_v1';
+const CATS_KEY = 'oikonomos_categories_v1';
+const SYNC_URL_KEY = 'oikonomos_sync_url_v1';
+const expandedMonths = new Set();
 
+let EXPENSE_GROUPS = cloneGroups(DEFAULT_EXPENSE_GROUPS);
+let INCOME_GROUPS = cloneGroups(DEFAULT_INCOME_GROUPS);
+let state = { entries: [], activeType: 'expense', editingId: null };
+let storageDisabled = false;
+
+function cloneGroups(list){ return JSON.parse(JSON.stringify(list)); }
+function localTodayStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
 function uid(){ return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function slugId(prefix, text){
+  const base = String(text||'').toLowerCase().trim().replace(/[^a-zα-ωάέήίόύώ0-9]+/gi,'_').replace(/^_|_$/g,'').slice(0,18) || 'item';
+  return prefix+'_'+base+'_'+Math.random().toString(36).slice(2,5);
+}
 function escapeHtml(s){ return String(s==null?'':s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function fmtMoney(n){ return new Intl.NumberFormat('el-GR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(n||0)+' €'; }
 function parseAmount(text){
@@ -357,7 +458,7 @@ function parseAmount(text){
   const v = parseFloat(c);
   return isNaN(v) ? 0 : v;
 }
-function monthKeyOf(dateStr){ return dateStr.slice(0,7); }
+function monthKeyOf(dateStr){ return String(dateStr||'').slice(0,7); }
 function groupsFor(type){ return type==='income' ? INCOME_GROUPS : EXPENSE_GROUPS; }
 function findGroup(type, groupId){ return groupsFor(type).find(g=>g.id===groupId); }
 function isSeparate(e){
@@ -388,16 +489,22 @@ function catLabel(entry){
 function showToast(msg){
   const t = document.getElementById('toast');
   t.textContent = msg; t.classList.add('show');
-  setTimeout(()=>t.classList.remove('show'), 1800);
+  setTimeout(()=>t.classList.remove('show'), 2200);
 }
-
-const STORAGE_KEY = 'oikonomos_entries_v1';
-let storageDisabled = false;
 
 async function loadData(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
     state.entries = raw ? JSON.parse(raw) : [];
+    const rawCats = localStorage.getItem(CATS_KEY);
+    if(rawCats){
+      const parsedCats = JSON.parse(rawCats);
+      if(Array.isArray(parsedCats.expense) && parsedCats.expense.length) EXPENSE_GROUPS = parsedCats.expense;
+      if(Array.isArray(parsedCats.income) && parsedCats.income.length) INCOME_GROUPS = parsedCats.income;
+    }
+    const syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
+    const inp = document.getElementById('syncUrlInput');
+    if(inp) inp.value = syncUrl;
   }catch(e){
     console.error('Αποτυχία ανάγνωσης localStorage', e);
     state.entries = [];
@@ -407,6 +514,7 @@ async function loadData(){
 async function saveData(){
   try{
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.entries));
+    localStorage.setItem(CATS_KEY, JSON.stringify({expense: EXPENSE_GROUPS, income: INCOME_GROUPS}));
   }catch(e){
     console.error('Αποτυχία εγγραφής localStorage', e);
     storageDisabled = true;
@@ -420,9 +528,23 @@ function updateStorageBanner(){
   el.style.display = storageDisabled ? 'block' : 'none';
 }
 
+function renderCurrentMonthKpi(){
+  const wrap = document.getElementById('currentMonthKpi');
+  if(!wrap) return;
+  const mk = localTodayStr().slice(0,7);
+  const me = state.entries.filter(e=>monthKeyOf(e.date)===mk && !isSeparate(e));
+  const inc = me.filter(e=>e.type==='income').reduce((s,e)=>s+e.amount,0);
+  const exp = me.filter(e=>e.type==='expense').reduce((s,e)=>s+e.amount,0);
+  wrap.innerHTML = `
+    <div class="kpi-box"><span class="kl">Έσοδα μήνα</span><span class="kv inc">+${fmtMoney(inc)}</span></div>
+    <div class="kpi-box"><span class="kl">Έξοδα μήνα</span><span class="kv exp">-${fmtMoney(exp)}</span></div>
+    <div class="kpi-box"><span class="kl">Καθαρό μήνα</span><span class="kv">${fmtMoney(inc-exp)}</span></div>
+  `;
+}
+
 function categoryOptionsHTML(type){
   return groupsFor(type).map(g=>{
-    if(g.subs){
+    if(g.subs && g.subs.length){
       return g.subs.map(s=>{
         const text = g.flatSubs ? s.label : (g.label + ' · ' + s.label);
         return `<option value="${g.id}:${s.id}">${escapeHtml(text)}</option>`;
@@ -445,7 +567,7 @@ function setActiveType(type){
 function resetForm(){
   state.editingId = null;
   document.getElementById('entryForm').reset();
-  document.getElementById('entryDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('entryDate').value = localTodayStr();
   document.getElementById('cancelEditBtn').style.display = 'none';
   setActiveType(state.activeType);
 }
@@ -490,6 +612,20 @@ function computeCategoryBreakdown(monthEntries){
 }
 
 function toggleEntry(el){ el.classList.toggle('open'); }
+function toggleMonthEntries(mk, btn){
+  const listEl = document.getElementById('entries-'+mk);
+  if(!listEl) return;
+  const willOpen = listEl.classList.contains('collapsed');
+  if(willOpen){
+    listEl.classList.remove('collapsed');
+    expandedMonths.add(mk);
+    if(btn) btn.querySelector('.tstate').textContent = 'Απόκρυψη ▴';
+  }else{
+    listEl.classList.add('collapsed');
+    expandedMonths.delete(mk);
+    if(btn) btn.querySelector('.tstate').textContent = 'Εμφάνιση ▾';
+  }
+}
 
 function monthLabel(mk){
   const [y,m] = mk.split('-');
@@ -499,7 +635,9 @@ function monthLabel(mk){
 function getFilteredEntries(){
   const search = (document.getElementById('searchInput').value||'').trim().toLowerCase();
   const catFilter = document.getElementById('filterCategory').value;
+  const typeFilter = document.getElementById('filterType').value;
   return state.entries.filter(e=>{
+    if(typeFilter && e.type!==typeFilter) return false;
     if(search && !(e.description||'').toLowerCase().includes(search) && !catLabel(e).toLowerCase().includes(search)) return false;
     if(catFilter && e.groupId!==catFilter) return false;
     return true;
@@ -522,7 +660,7 @@ function renderMonths(){
     return;
   }
   const monthKeys = [...new Set(state.entries.map(e=>monthKeyOf(e.date)))].sort().reverse();
-  const isFiltering = document.getElementById('searchInput').value.trim() !== '' || document.getElementById('filterCategory').value !== '';
+  const isFiltering = document.getElementById('searchInput').value.trim() !== '' || document.getElementById('filterCategory').value !== '' || document.getElementById('filterType').value !== '';
   let html = '';
   monthKeys.forEach((mk, idx)=>{
     const monthEntriesAll = state.entries.filter(e=>monthKeyOf(e.date)===mk);
@@ -589,6 +727,7 @@ function renderMonths(){
       return `<div class="dayhead"><span class="dt">${WD[dt.getDay()]} ${d.slice(8,10)}/${d.slice(5,7)}</span><span class="tot">${parts.join('')}</span></div>${rows}`;
     }).join('') : '<div class="empty" style="padding:.8rem;">Καμία κίνηση με αυτά τα φίλτρα.</div>';
 
+    const showList = isFiltering || expandedMonths.has(mk);
     html += `
       <details ${idx===0 || isFiltering ? 'open' : ''}>
         <summary>
@@ -603,7 +742,11 @@ function renderMonths(){
         <div class="details-inner">
           ${breakdownHtml}
           ${sepHtml}
-          <div class="entries">${entriesHtml}</div>
+          <button type="button" class="toggle-entries-btn" onclick="toggleMonthEntries('${mk}', this)">
+            <span>Αναλυτικές κινήσεις (${sortedEntries.length})</span>
+            <span class="tstate">${showList ? 'Απόκρυψη ▴' : 'Εμφάνιση ▾'}</span>
+          </button>
+          <div class="entries${showList ? '' : ' collapsed'}" id="entries-${mk}">${entriesHtml}</div>
         </div>
       </details>
     `;
@@ -637,7 +780,12 @@ function renderYearlyTable(){
   }
   const totInc = months.reduce((s,mo)=>s+mo.inc,0);
   const totExp = months.reduce((s,mo)=>s+mo.exp,0);
-  const totSep = sepGroups.map((g,i)=>({inc: months.reduce((s,mo)=>s+mo.sep[i].cur.inc,0), exp: months.reduce((s,mo)=>s+mo.sep[i].cur.exp,0), bal: months[11].sep[i].upto.bal}));
+  const lastActiveIdx = months.reduce((acc,mo,idx)=>(mo.inc!==0 || mo.exp!==0 || mo.sep.some(x=>x.cur.inc!==0 || x.cur.exp!==0) ? idx : acc), 11);
+  const totSep = sepGroups.map((g,i)=>({
+    inc: months.reduce((s,mo)=>s+mo.sep[i].cur.inc,0),
+    exp: months.reduce((s,mo)=>s+mo.sep[i].cur.exp,0),
+    bal: months[lastActiveIdx].sep[i].upto.bal
+  }));
 
   stripWrap.innerHTML = months.map(mo=>`
     <div class="month-pill">
@@ -647,11 +795,13 @@ function renderYearlyTable(){
   `).join('') + `<div class="month-pill total"><span class="mlabel">ΣΥΝ</span><span class="mval">${Math.round(totExp).toLocaleString('el-GR')}</span></div>`;
 
   wrap.innerHTML = `
-    <table class="ytable">
-      <thead><tr><th>Μήνας</th><th>Έσοδα</th><th>Έξοδα</th><th>Υπόλοιπο</th>${sepGroups.map(g=>`<th>${escapeHtml(g.label)} έσοδα</th><th>${escapeHtml(g.label)} έξοδα</th><th>${escapeHtml(g.label)} υπόλοιπο</th>`).join('')}</tr></thead>
-      <tbody>${months.map(mo=>`<tr><td>${MONTH_NAMES[mo.m-1]}</td><td>${fmtMoney(mo.inc)}</td><td>${fmtMoney(mo.exp)}</td><td>${fmtMoney(mo.bal)}</td>${mo.sep.map(s=>`<td>${fmtMoney(s.cur.inc)}</td><td>${fmtMoney(s.cur.exp)}</td><td>${fmtMoney(s.upto.bal)}</td>`).join('')}</tr>`).join('')}</tbody>
-      <tfoot><tr><td>Σύνολο ${year}</td><td>${fmtMoney(totInc)}</td><td>${fmtMoney(totExp)}</td><td>${fmtMoney(totInc-totExp)}</td>${totSep.map(s=>`<td>${fmtMoney(s.inc)}</td><td>${fmtMoney(s.exp)}</td><td>${fmtMoney(s.bal)}</td>`).join('')}</tr></tfoot>
-    </table>
+    <div class="table-scroll">
+      <table class="ytable">
+        <thead><tr><th>Μήνας</th><th>Έσοδα</th><th>Έξοδα</th><th>Υπόλοιπο</th>${sepGroups.map(g=>`<th>${escapeHtml(g.label)} έσ.</th><th>${escapeHtml(g.label)} έξ.</th><th>${escapeHtml(g.label)} υπ.</th>`).join('')}</tr></thead>
+        <tbody>${months.map(mo=>`<tr><td>${MONTH_NAMES[mo.m-1]}</td><td>${fmtMoney(mo.inc)}</td><td>${fmtMoney(mo.exp)}</td><td>${fmtMoney(mo.bal)}</td>${mo.sep.map(s=>`<td>${fmtMoney(s.cur.inc)}</td><td>${fmtMoney(s.cur.exp)}</td><td>${fmtMoney(s.upto.bal)}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr><td>Σύνολο ${year}</td><td>${fmtMoney(totInc)}</td><td>${fmtMoney(totExp)}</td><td>${fmtMoney(totInc-totExp)}</td>${totSep.map(s=>`<td>${fmtMoney(s.inc)}</td><td>${fmtMoney(s.exp)}</td><td>${fmtMoney(s.bal)}</td>`).join('')}</tr></tfoot>
+      </table>
+    </div>
   `;
 }
 
@@ -660,7 +810,7 @@ function renderAnalysisSelectors(){
   const currentG = gsel.value;
   gsel.innerHTML = EXPENSE_GROUPS.map(g=>`<option value="${g.id}">${escapeHtml(g.label)}</option>`).join('');
   if(EXPENSE_GROUPS.some(g=>g.id===currentG)) gsel.value = currentG;
-  else gsel.value = 'enfia_eforia';
+  else gsel.value = EXPENSE_GROUPS.some(g=>g.id==='enfia_eforia') ? 'enfia_eforia' : (EXPENSE_GROUPS[0] ? EXPENSE_GROUPS[0].id : '');
 
   const ysel = document.getElementById('analysisYear');
   const years = [...new Set(state.entries.map(e=>e.date.slice(0,4)))].sort().reverse();
@@ -675,7 +825,7 @@ function renderAnalysisTable(){
   const wrap = document.getElementById('analysisTableWrap');
   const g = findGroup('expense', groupId);
   if(!g || !year){ wrap.innerHTML = '<div class="empty">Δεν υπάρχουν δεδομένα.</div>'; return; }
-  const subs = g.subs || [{id:'', label:'Ποσό'}];
+  const subs = (g.subs && g.subs.length) ? g.subs : [{id:'', label:'Ποσό'}];
   const yy = year.slice(2);
   const rows = [];
   for(let m=1;m<=12;m++){
@@ -690,11 +840,13 @@ function renderAnalysisTable(){
   const grandTotal = colTotals.reduce((a,b)=>a+b,0);
   if(rows.length===0){ wrap.innerHTML = '<div class="empty">Καμία καταχώρηση σε αυτή την κατηγορία για το '+year+'.</div>'; return; }
   wrap.innerHTML = `
-    <table class="ytable">
-      <thead><tr><th>Μήνας</th>${subs.map(s=>`<th>${escapeHtml(s.label)}</th>`).join('')}${subs.length>1?'<th>Σύνολο</th>':''}</tr></thead>
-      <tbody>${rows.map(r=>`<tr><td>${r.label}</td>${r.vals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${subs.length>1?`<td><b>${fmtMoney(r.rowTotal)}</b></td>`:''}</tr>`).join('')}</tbody>
-      <tfoot><tr><td>Σύνολα</td>${colTotals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${subs.length>1?`<td>${fmtMoney(grandTotal)}</td>`:''}</tr></tfoot>
-    </table>
+    <div class="table-scroll">
+      <table class="ytable">
+        <thead><tr><th>Μήνας</th>${subs.map(s=>`<th>${escapeHtml(s.label)}</th>`).join('')}${subs.length>1?'<th>Σύνολο</th>':''}</tr></thead>
+        <tbody>${rows.map(r=>`<tr><td>${r.label}</td>${r.vals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${subs.length>1?`<td><b>${fmtMoney(r.rowTotal)}</b></td>`:''}</tr>`).join('')}</tbody>
+        <tfoot><tr><td>Σύνολα</td>${colTotals.map(v=>`<td>${fmtMoney(v)}</td>`).join('')}${subs.length>1?`<td>${fmtMoney(grandTotal)}</td>`:''}</tr></tfoot>
+      </table>
+    </div>
   `;
 }
 
@@ -708,7 +860,7 @@ function renderStats(){
   const years = [...new Set(state.entries.map(e=>e.date.slice(0,4)))].sort().reverse();
   const current = sel.value;
   sel.innerHTML = monthKeys.map(mk=>`<option value="m:${mk}">${monthLabel(mk)}</option>`).join('') + years.map(y=>`<option value="y:${y}">Έτος ${y}</option>`).join('');
-  const nowKey = new Date().toISOString().slice(0,7);
+  const nowKey = localTodayStr().slice(0,7);
   const valid = [...sel.options].map(o=>o.value);
   sel.value = valid.includes(current) ? current : (monthKeys.includes(nowKey) ? 'm:'+nowKey : 'm:'+monthKeys[0]);
   const [kind, key] = sel.value.split(':');
@@ -756,7 +908,151 @@ function renderStats(){
     <div>${legend}</div>`;
 }
 
+function renderCategoriesManager(){
+  const t = document.getElementById('catManageType').value || 'expense';
+  const wrap = document.getElementById('categoriesManageList');
+  const list = groupsFor(t);
+  wrap.innerHTML = list.map(g=>{
+    const subsHtml = (g.subs && g.subs.length)
+      ? `<div class="cat-subs-list">${g.subs.map(s=>`
+          <span class="sub-pill">
+            ${escapeHtml(s.label)}
+            <button type="button" class="mini-act" title="Μετονομασία" onclick="renameSubcategory('${t}','${g.id}','${s.id}')">✏️</button>
+            <button type="button" class="mini-act del" title="Διαγραφή υποκατηγορίας" onclick="deleteSubcategory('${t}','${g.id}','${s.id}')">✕</button>
+          </span>`).join('')}</div>`
+      : '';
+    return `
+      <div class="cat-manage-item">
+        <div class="cat-manage-top">
+          <span>${escapeHtml(g.label)}${g.separate ? ' <small style="color:var(--gold)">(ξεχωριστός)</small>' : ''}</span>
+          <span style="display:flex; gap:.3rem;">
+            <button type="button" class="icon-btn" title="Μετονομασία" onclick="renameCategory('${t}','${g.id}')">✏️</button>
+            <button type="button" class="icon-btn" title="Προσθήκη υποκατηγορίας" onclick="addSubcategoryPrompt('${t}','${g.id}')">＋</button>
+            <button type="button" class="icon-btn danger" title="Διαγραφή κατηγορίας" onclick="deleteCategory('${t}','${g.id}')">🗑️</button>
+          </span>
+        </div>
+        ${subsHtml}
+      </div>
+    `;
+  }).join('');
+}
+
+async function renameCategory(type, groupId){
+  const g = findGroup(type, groupId);
+  if(!g) return;
+  const next = prompt('Νέο όνομα κατηγορίας:', g.label);
+  if(!next || !next.trim()) return;
+  g.label = next.trim();
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η κατηγορία ενημερώθηκε');
+}
+
+async function renameSubcategory(type, groupId, subId){
+  const g = findGroup(type, groupId);
+  if(!g || !g.subs) return;
+  const s = g.subs.find(x=>x.id===subId);
+  if(!s) return;
+  const next = prompt('Νέο όνομα υποκατηγορίας:', s.label);
+  if(!next || !next.trim()) return;
+  s.label = next.trim();
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η υποκατηγορία ενημερώθηκε');
+}
+
+async function addSubcategoryPrompt(type, groupId){
+  const g = findGroup(type, groupId);
+  if(!g) return;
+  const name = prompt('Όνομα νέας υποκατηγορίας για «' + g.label + '»:', '');
+  if(!name || !name.trim()) return;
+  if(!Array.isArray(g.subs)) g.subs = [];
+  g.subs.push({id: slugId('sub', name), label: name.trim()});
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Προστέθηκε υποκατηγορία');
+}
+
+async function deleteSubcategory(type, groupId, subId){
+  const g = findGroup(type, groupId);
+  if(!g || !Array.isArray(g.subs)) return;
+  const s = g.subs.find(x=>x.id===subId);
+  if(!s) return;
+  const affected = state.entries.filter(e=>e.type===type && e.groupId===groupId && e.subId===subId).length;
+  const msg = affected > 0
+    ? `Η υποκατηγορία «${s.label}» έχει ${affected} κινήσεις. Θα διαγραφεί και οι κινήσεις της θα μείνουν στην κύρια κατηγορία «${g.label}». Συνέχεια;`
+    : `Διαγραφή υποκατηγορίας «${s.label}»;`;
+  if(!confirm(msg)) return;
+  g.subs = g.subs.filter(x=>x.id!==subId);
+  if(g.subs.length===0) delete g.subs;
+  state.entries.forEach(e=>{
+    if(e.type===type && e.groupId===groupId && e.subId===subId) e.subId = null;
+  });
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η υποκατηγορία διαγράφηκε');
+}
+
+async function deleteCategory(type, groupId){
+  const list = groupsFor(type);
+  if(list.length <= 1){
+    showToast('⚠️ Πρέπει να παραμείνει τουλάχιστον μία κατηγορία');
+    return;
+  }
+  const g = list.find(x=>x.id===groupId);
+  if(!g) return;
+  const fallback = list.find(x=>x.id!==groupId);
+  const affected = state.entries.filter(e=>e.type===type && e.groupId===groupId).length;
+  const msg = affected > 0
+    ? `Η κατηγορία «${g.label}» έχει ${affected} κινήσεις. Θα διαγραφεί και οι κινήσεις της θα μεταφερθούν στην κατηγορία «${fallback.label}». Συνέχεια;`
+    : `Διαγραφή κατηγορίας «${g.label}»;`;
+  if(!confirm(msg)) return;
+  const updatedList = list.filter(x=>x.id!==groupId);
+  if(type==='income') INCOME_GROUPS = updatedList; else EXPENSE_GROUPS = updatedList;
+  state.entries.forEach(e=>{
+    if(e.type===type && e.groupId===groupId){
+      e.groupId = fallback.id;
+      e.subId = (fallback.subs && fallback.subs.length) ? fallback.subs[0].id : null;
+    }
+  });
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Η κατηγορία διαγράφηκε');
+}
+
+function generateDemoEntries(){
+  const todayStr = localTodayStr();
+  const ym = todayStr.slice(0,7);
+  const prevDate = new Date();
+  prevDate.setMonth(prevDate.getMonth()-1);
+  const prevYm = prevDate.getFullYear()+'-'+String(prevDate.getMonth()+1).padStart(2,'0');
+  const dIn = (m, day)=> `${m}-${String(day).padStart(2,'0')}`;
+  return [
+    {id:uid(), date:dIn(prevYm, 2), amount:1850, groupId:'misthos', subId:null, description:'Μισθοδοσία', type:'income'},
+    {id:uid(), date:dIn(prevYm, 5), amount:94.40, groupId:'market', subId:null, description:'Μηνιαία ψώνια', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 9), amount:38.50, groupId:'kreopoleio', subId:null, description:'Κρέας & κοτόπουλο', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 14), amount:68.00, groupId:'revma', subId:'thes', description:'Λογαριασμός διαμερίσματος', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 18), amount:52.00, groupId:'kaysima', subId:null, description:'Πετρέλαιο κίνησης', type:'expense'},
+    {id:uid(), date:dIn(prevYm, 22), amount:34.00, groupId:'eksodos', subId:null, description:'Ταβέρνα με φίλους', type:'expense'},
+    {id:uid(), date:dIn(ym, 1), amount:1900, groupId:'misthos', subId:null, description:'Μισθοδοσία', type:'income'},
+    {id:uid(), date:dIn(ym, 3), amount:112.60, groupId:'market', subId:null, description:'Super market εβδομάδας', type:'expense'},
+    {id:uid(), date:dIn(ym, 6), amount:24.80, groupId:'laiki', subId:null, description:'Φρούτα & λαχανικά', type:'expense'},
+    {id:uid(), date:dIn(ym, 10), amount:41.20, groupId:'ydreysi', subId:'xorio', description:'ΔΕΥΑ χωριού', type:'expense'},
+    {id:uid(), date:dIn(ym, 15), amount:29.90, groupId:'tilefona', subId:null, description:'Σταθερό & internet', type:'expense'},
+    {id:uid(), date:dIn(ym, 19), amount:65.00, groupId:'kaysima', subId:null, description:'Γέμισμα ρεζερβουάρ', type:'expense'},
+    {id:uid(), date:dIn(ym, 23), amount:18.50, groupId:'farmaka', subId:null, description:'Φαρμακείο', type:'expense'},
+    {id:uid(), date:dIn(ym, 25), amount:200, groupId:'charoula', subId:null, description:'Κατάθεση ΧΑΡΟΥΛΑ', type:'income'},
+    {id:uid(), date:dIn(ym, 27), amount:45, groupId:'charoula', subId:null, description:'Αγορά ΧΑΡΟΥΛΑ', type:'expense'}
+  ];
+}
+
 function renderAll(){
+  renderCurrentMonthKpi();
   renderFilterCategoryOptions();
   renderMonths();
   renderYearlySelect();
@@ -764,6 +1060,7 @@ function renderAll(){
   renderAnalysisSelectors();
   renderAnalysisTable();
   renderStats();
+  renderCategoriesManager();
 }
 
 const LEGACY_CATEGORY_MAP = {
@@ -808,7 +1105,7 @@ function resolveCategory(catRaw, subRaw, type){
     }
   }
   const gExact = groups.find(g=>normKey(g.label)===cat);
-  if(gExact && !gExact.subs) return {groupId:gExact.id, subId:null};
+  if(gExact && (!gExact.subs || !gExact.subs.length)) return {groupId:gExact.id, subId:null};
   const legacy = LEGACY_CATEGORY_MAP[cat];
   if(legacy && groups.some(g=>g.id===legacy.g)) return {groupId:legacy.g, subId:legacy.s||null};
   return null;
@@ -821,7 +1118,7 @@ function normalizeDate(raw){
   if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
   const m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/);
   if(m) return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
-  return new Date().toISOString().slice(0,10);
+  return localTodayStr();
 }
 function readFileAsArrayBuffer(file){
   return new Promise((resolve, reject)=>{
@@ -852,6 +1149,31 @@ function mapRowToEntry(row){
   if(!(date && amount>0)) return null;
   return { id: uid(), date, amount, groupId: resolved.groupId, subId: resolved.subId, description: desc, type };
 }
+function entrySignature(e){
+  return [e.date, e.type, e.groupId, e.subId||'', Number(e.amount).toFixed(2), (e.description||'').trim().toLowerCase()].join('|');
+}
+function mergeIncomingEntries(rawList){
+  const existingSigs = new Set(state.entries.map(entrySignature));
+  const uniqueToAdd = [];
+  let duplicates = 0;
+  rawList.forEach(item=>{
+    if(!item || !item.date || typeof item.amount!=='number' || !(item.amount>0) || !item.groupId || !item.type) return;
+    const normalized = {
+      id: item.id || uid(),
+      date: normalizeDate(item.date),
+      amount: item.amount,
+      groupId: item.groupId,
+      subId: item.subId || null,
+      description: item.description || '',
+      type: item.type === 'income' ? 'income' : 'expense'
+    };
+    const sig = entrySignature(normalized);
+    if(existingSigs.has(sig)){ duplicates++; return; }
+    existingSigs.add(sig);
+    uniqueToAdd.push(normalized);
+  });
+  return { uniqueToAdd, duplicates };
+}
 
 document.getElementById('tabExpense').addEventListener('click', ()=>{ state.editingId=null; document.getElementById('cancelEditBtn').style.display='none'; setActiveType('expense'); });
 document.getElementById('tabIncome').addEventListener('click', ()=>{ state.editingId=null; document.getElementById('cancelEditBtn').style.display='none'; setActiveType('income'); });
@@ -879,10 +1201,72 @@ document.getElementById('entryForm').addEventListener('submit', async (ev)=>{
 
 document.getElementById('searchInput').addEventListener('input', renderMonths);
 document.getElementById('filterCategory').addEventListener('change', renderMonths);
+document.getElementById('filterType').addEventListener('change', renderMonths);
 document.getElementById('yearlySelect').addEventListener('change', renderYearlyTable);
 document.getElementById('analysisGroup').addEventListener('change', renderAnalysisTable);
 document.getElementById('analysisYear').addEventListener('change', renderAnalysisTable);
 document.getElementById('statsPeriod').addEventListener('change', renderStats);
+document.getElementById('catManageType').addEventListener('change', renderCategoriesManager);
+
+document.getElementById('addCatBtn').addEventListener('click', async ()=>{
+  const t = document.getElementById('catManageType').value || 'expense';
+  const name = (document.getElementById('newCatName').value||'').trim();
+  const subName = (document.getElementById('newSubName').value||'').trim();
+  if(!name){ showToast('⚠️ Γράψε όνομα κατηγορίας'); return; }
+  const list = groupsFor(t);
+  const newGroup = { id: slugId(t==='income'?'inc':'exp', name), label: name };
+  if(subName){
+    newGroup.subs = [{ id: slugId('sub', subName), label: subName }];
+  }
+  list.push(newGroup);
+  document.getElementById('newCatName').value = '';
+  document.getElementById('newSubName').value = '';
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Προστέθηκε η κατηγορία «'+name+'»');
+});
+
+document.getElementById('resetCategoriesBtn').addEventListener('click', async ()=>{
+  if(!confirm('Επαναφορά προεπιλεγμένων κατηγοριών;')) return;
+  EXPENSE_GROUPS = cloneGroups(DEFAULT_EXPENSE_GROUPS);
+  INCOME_GROUPS = cloneGroups(DEFAULT_INCOME_GROUPS);
+  await saveData();
+  setActiveType(state.activeType);
+  renderAll();
+  showToast('Οι κατηγορίες επανήλθαν');
+});
+
+document.getElementById('syncUrlInput').addEventListener('change', (ev)=>{
+  try{ localStorage.setItem(SYNC_URL_KEY, ev.target.value.trim()); }catch(_){}
+});
+
+document.getElementById('syncNowBtn').addEventListener('click', async ()=>{
+  const url = (document.getElementById('syncUrlInput').value||'').trim();
+  try{ localStorage.setItem(SYNC_URL_KEY, url); }catch(_){}
+  if(!url){ showToast('⚠️ Βάλε πρώτα URL του Google Apps Script'); return; }
+  try{
+    showToast('Γίνεται συγχρονισμός...');
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify({ action: 'sync', entries: state.entries })
+    });
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const data = await res.json();
+    const remoteEntries = Array.isArray(data.entries) ? data.entries : [];
+    const { uniqueToAdd } = mergeIncomingEntries(remoteEntries);
+    if(uniqueToAdd.length>0){
+      state.entries.push(...uniqueToAdd);
+      await saveData();
+      renderAll();
+    }
+    showToast('Ο συγχρονισμός ολοκληρώθηκε (+' + uniqueToAdd.length + ' νέες)');
+  }catch(err){
+    console.error(err);
+    showToast('⚠️ Αποτυχία συγχρονισμού — έλεγξε το URL και τα δικαιώματα');
+  }
+});
 
 document.getElementById('exportExcelBtn').addEventListener('click', ()=>{
   if(state.entries.length===0){ showToast('Δεν υπάρχουν δεδομένα για εξαγωγή'); return; }
@@ -901,7 +1285,7 @@ document.getElementById('exportExcelBtn').addEventListener('click', ()=>{
   const ws = XLSX.utils.json_to_sheet(rows);
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, 'Οικονόμος');
-  XLSX.writeFile(wb, 'oikonomos_' + new Date().toISOString().slice(0,10) + '.xlsx');
+  XLSX.writeFile(wb, 'oikonomos_' + localTodayStr() + '.xlsx');
 });
 
 document.getElementById('exportJsonBtn').addEventListener('click', ()=>{
@@ -909,14 +1293,10 @@ document.getElementById('exportJsonBtn').addEventListener('click', ()=>{
   const blob = new Blob([JSON.stringify(state.entries, null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = 'oikonomos_' + new Date().toISOString().slice(0,10) + '.json';
+  a.href = url; a.download = 'oikonomos_' + localTodayStr() + '.json';
   a.click();
   URL.revokeObjectURL(url);
 });
-
-function entrySignature(e){
-  return [e.date, e.type, e.groupId, e.subId||'', Number(e.amount).toFixed(2), (e.description||'').trim().toLowerCase()].join('|');
-}
 
 document.getElementById('importFile').addEventListener('change', async (ev)=>{
   const file = ev.target.files[0];
@@ -950,15 +1330,7 @@ document.getElementById('importFile').addEventListener('change', async (ev)=>{
       ev.target.value=''; return;
     }
     if(toAdd.length>0){
-      const existingSigs = new Set(state.entries.map(entrySignature));
-      const uniqueToAdd = [];
-      let duplicates = 0;
-      toAdd.forEach(e=>{
-        const sig = entrySignature(e);
-        if(existingSigs.has(sig)){ duplicates++; return; }
-        existingSigs.add(sig);
-        uniqueToAdd.push(e);
-      });
+      const { uniqueToAdd, duplicates } = mergeIncomingEntries(toAdd);
       if(uniqueToAdd.length>0){
         state.entries.push(...uniqueToAdd);
         await saveData();
@@ -978,8 +1350,20 @@ document.getElementById('importFile').addEventListener('change', async (ev)=>{
   ev.target.value = '';
 });
 
+document.getElementById('loadDemoBtn').addEventListener('click', async ()=>{
+  if(state.entries.length > 0 && !confirm('Θα προστεθούν δοκιμαστικές (Demo) καταχωρήσεις στις υπάρχουσες. Συνέχεια;')) return;
+  const demo = generateDemoEntries();
+  const { uniqueToAdd } = mergeIncomingEntries(demo);
+  if(uniqueToAdd.length > 0){
+    state.entries.push(...uniqueToAdd);
+    await saveData();
+    renderAll();
+  }
+  showToast('Φορτώθηκαν ' + uniqueToAdd.length + ' Demo κινήσεις');
+});
+
 document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
-  if(!confirm('Θα διαγραφούν ΟΛΕΣ οι καταχωρήσεις (και για τους δύο χρήστες). Συνέχεια;')) return;
+  if(!confirm('Θα διαγραφούν ΟΛΕΣ οι καταχωρήσεις σε αυτή τη συσκευή. Συνέχεια;')) return;
   if(!confirm('Είσαι σίγουρος/η; Η ενέργεια δεν αναιρείται.')) return;
   state.entries = [];
   await saveData();
@@ -992,7 +1376,7 @@ document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
   await loadData();
   updateStorageBanner();
   setActiveType('expense');
-  document.getElementById('entryDate').value = new Date().toISOString().slice(0,10);
+  document.getElementById('entryDate').value = localTodayStr();
   const today = new Date();
   document.getElementById('stampDate').innerHTML = String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'<br>'+today.getFullYear();
   renderAll();
