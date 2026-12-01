@@ -196,7 +196,6 @@
   .danger-zone{margin-top:1rem; padding-top:.8rem; border-top:1px dashed var(--line); display:flex; flex-wrap:wrap; gap:.5rem;}
   .danger-zone button.del-btn{background:var(--red-bg); color:var(--red); border:1px solid var(--red);}
 
-  /* Δεντροειδής εμφάνιση κατηγοριών */
   .cat-manage-item{
     border:1px solid var(--line); border-radius:8px; padding:.55rem .65rem;
     margin-bottom:.5rem; background:var(--paper-light);
@@ -378,14 +377,8 @@
 
 <section>
   <details id="exportDetails">
-    <summary><span>Εξαγωγή / Εισαγωγή / Συγχρονισμός</span><span class="chev">▸</span></summary>
+    <summary><span>Εξαγωγή / Εισαγωγή</span><span class="chev">▸</span></summary>
     <div class="details-inner">
-      <div class="subhead">Συγχρονισμός μέσω Google Apps Script (προαιρετικό)</div>
-      <div class="import-row" style="margin-top:0; margin-bottom:.7rem;">
-        <input type="url" id="syncUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
-        <button type="button" class="secondary" id="syncNowBtn">🔄 Συγχρονισμός</button>
-      </div>
-
       <div class="subhead">Εξαγωγή όλων των καταχωρήσεων</div>
       <div class="export-grid">
         <button class="secondary" id="exportExcelBtn">⬇️ Excel (.xlsx)</button>
@@ -404,8 +397,8 @@
 </section>
 
 <footer class="note">
-  Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα έχεις και στο άλλο κινητό, μπορείς είτε να ρυθμίσεις σύνδεσμο συγχρονισμού Google Apps Script είτε να κάνεις «Εξαγωγή JSON» εδώ και «Εισαγωγή» εκεί.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-11-30-3</div>
+  Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα μεταφέρεις στην άλλη συσκευή, κάνε «Εξαγωγή JSON», στείλε το αρχείο με email και κάνε «Εισαγωγή» εκεί.
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-01-fix</div>
 </footer>
 
 </div>
@@ -440,15 +433,15 @@ const MONTH_ABBR = ['ΙΑΝ','ΦΕΒ','ΜΑΡ','ΑΠΡ','ΜΑΪ','ΙΟΥΝ','Ι�
 
 const STORAGE_KEY = 'oikonomos_entries_v1';
 const CATS_KEY = 'oikonomos_categories_v1';
-const SYNC_URL_KEY = 'oikonomos_sync_url_v1';
 const expandedMonths = new Set();
+
+function cloneGroups(list){ return JSON.parse(JSON.stringify(list)); }
 
 let EXPENSE_GROUPS = cloneGroups(DEFAULT_EXPENSE_GROUPS);
 let INCOME_GROUPS = cloneGroups(DEFAULT_INCOME_GROUPS);
 let state = { entries: [], activeType: 'expense', editingId: null };
 let storageDisabled = false;
 
-function cloneGroups(list){ return JSON.parse(JSON.stringify(list)); }
 function localTodayStr(){
   const d = new Date();
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -469,7 +462,11 @@ function parseAmount(text){
   return isNaN(v) ? 0 : v;
 }
 function monthKeyOf(dateStr){ return String(dateStr||'').slice(0,7); }
-function groupsFor(type){ return type==='income' ? INCOME_GROUPS : EXPENSE_GROUPS; }
+function groupsFor(type){
+  const list = type==='income' ? INCOME_GROUPS : EXPENSE_GROUPS;
+  if(Array.isArray(list) && list.length) return list;
+  return cloneGroups(type==='income' ? DEFAULT_INCOME_GROUPS : DEFAULT_EXPENSE_GROUPS);
+}
 function findGroup(type, groupId){ return groupsFor(type).find(g=>g.id===groupId); }
 function isSeparate(e){
   if(!e) return false;
@@ -504,19 +501,24 @@ function showToast(msg){
 async function loadData(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
-    state.entries = raw ? JSON.parse(raw) : [];
+    if(raw){
+      const parsed = JSON.parse(raw);
+      state.entries = Array.isArray(parsed) ? parsed : [];
+    }
     const rawCats = localStorage.getItem(CATS_KEY);
     if(rawCats){
       const parsedCats = JSON.parse(rawCats);
-      if(Array.isArray(parsedCats.expense) && parsedCats.expense.length) EXPENSE_GROUPS = parsedCats.expense;
-      if(Array.isArray(parsedCats.income) && parsedCats.income.length) INCOME_GROUPS = parsedCats.income;
+      if(parsedCats && Array.isArray(parsedCats.expense) && parsedCats.expense.length){
+        EXPENSE_GROUPS = parsedCats.expense;
+      }
+      if(parsedCats && Array.isArray(parsedCats.income) && parsedCats.income.length){
+        INCOME_GROUPS = parsedCats.income;
+      }
     }
-    const syncUrl = localStorage.getItem(SYNC_URL_KEY) || '';
-    const inp = document.getElementById('syncUrlInput');
-    if(inp) inp.value = syncUrl;
   }catch(e){
     console.error('Αποτυχία ανάγνωσης localStorage', e);
-    state.entries = [];
+    EXPENSE_GROUPS = cloneGroups(DEFAULT_EXPENSE_GROUPS);
+    INCOME_GROUPS = cloneGroups(DEFAULT_INCOME_GROUPS);
     storageDisabled = true;
   }
 }
@@ -551,7 +553,6 @@ function renderCurrentMonthKpi(){
   `;
 }
 
-/* Δεντροειδές dropdown: κορμός (κατηγορία) και από κάτω οι υποκατηγορίες του (κλάδοι) */
 function categoryOptionsHTML(type){
   return groupsFor(type).map(g=>{
     const trunk = `<option value="${g.id}:">${escapeHtml(g.label)}</option>`;
@@ -566,13 +567,13 @@ function categoryOptionsHTML(type){
 }
 
 function setActiveType(type){
-  state.activeType = type;
-  document.getElementById('tabExpense').classList.toggle('active', type==='expense');
-  document.getElementById('tabIncome').classList.toggle('active', type==='income');
-  document.getElementById('entryCategory').innerHTML = categoryOptionsHTML(type);
+  state.activeType = type === 'income' ? 'income' : 'expense';
+  document.getElementById('tabExpense').classList.toggle('active', state.activeType==='expense');
+  document.getElementById('tabIncome').classList.toggle('active', state.activeType==='income');
+  document.getElementById('entryCategory').innerHTML = categoryOptionsHTML(state.activeType);
   const btn = document.getElementById('submitBtn');
-  btn.dataset.type = type;
-  btn.textContent = state.editingId ? 'Ενημέρωση καταχώρησης' : (type==='income' ? 'Καταχώρηση εσόδου' : 'Καταχώρηση εξόδου');
+  btn.dataset.type = state.activeType;
+  btn.textContent = state.editingId ? 'Ενημέρωση καταχώρησης' : (state.activeType==='income' ? 'Καταχώρηση εσόδου' : 'Καταχώρηση εξόδου');
 }
 
 function resetForm(){
@@ -658,7 +659,7 @@ function getFilteredEntries(){
 function renderFilterCategoryOptions(){
   const sel = document.getElementById('filterCategory');
   const current = sel.value;
-  const all = [...EXPENSE_GROUPS, ...INCOME_GROUPS].filter((g,i,arr)=>arr.findIndex(x=>x.id===g.id)===i);
+  const all = [...groupsFor('expense'), ...groupsFor('income')].filter((g,i,arr)=>arr.findIndex(x=>x.id===g.id)===i);
   sel.innerHTML = '<option value="">Όλες οι κατηγορίες</option>' + all.map(g=>`<option value="${g.id}">${escapeHtml(g.label)}</option>`).join('');
   sel.value = current;
 }
@@ -695,7 +696,7 @@ function renderMonths(){
       return `<div class="catline"><span>${escapeHtml(g.label)}</span><span class="amt">${fmtMoney(g.total)}</span></div>${subsHtml}`;
     }).join('') + `</div>` : '';
 
-    const sepHtml = EXPENSE_GROUPS.filter(g=>g.separate).map(g=>{
+    const sepHtml = groupsFor('expense').filter(g=>g.separate).map(g=>{
       const cur = sepStats(g.id, mk, true);
       const upto = sepStats(g.id, mk, false);
       const prevBal = upto.bal - cur.bal;
@@ -779,7 +780,7 @@ function renderYearlyTable(){
   const stripWrap = document.getElementById('monthStrip');
   const wrap = document.getElementById('yearlyTableWrap');
   if(!year){ stripWrap.innerHTML=''; wrap.innerHTML = '<div class="empty">Δεν υπάρχουν δεδομένα.</div>'; return; }
-  const sepGroups = EXPENSE_GROUPS.filter(g=>g.separate);
+  const sepGroups = groupsFor('expense').filter(g=>g.separate);
   const months = [];
   for(let m=1;m<=12;m++){
     const mk = year+'-'+String(m).padStart(2,'0');
@@ -819,9 +820,10 @@ function renderYearlyTable(){
 function renderAnalysisSelectors(){
   const gsel = document.getElementById('analysisGroup');
   const currentG = gsel.value;
-  gsel.innerHTML = EXPENSE_GROUPS.map(g=>`<option value="${g.id}">${escapeHtml(g.label)}</option>`).join('');
-  if(EXPENSE_GROUPS.some(g=>g.id===currentG)) gsel.value = currentG;
-  else gsel.value = EXPENSE_GROUPS.some(g=>g.id==='enfia_eforia') ? 'enfia_eforia' : (EXPENSE_GROUPS[0] ? EXPENSE_GROUPS[0].id : '');
+  const expGroups = groupsFor('expense');
+  gsel.innerHTML = expGroups.map(g=>`<option value="${g.id}">${escapeHtml(g.label)}</option>`).join('');
+  if(expGroups.some(g=>g.id===currentG)) gsel.value = currentG;
+  else gsel.value = expGroups.some(g=>g.id==='enfia_eforia') ? 'enfia_eforia' : (expGroups[0] ? expGroups[0].id : '');
 
   const ysel = document.getElementById('analysisYear');
   const years = [...new Set(state.entries.map(e=>e.date.slice(0,4)))].sort().reverse();
@@ -1068,16 +1070,20 @@ function generateDemoEntries(){
   ];
 }
 
+function safeRun(fn){
+  try{ fn(); }catch(e){ console.error(e); }
+}
+
 function renderAll(){
-  renderCurrentMonthKpi();
-  renderFilterCategoryOptions();
-  renderMonths();
-  renderYearlySelect();
-  renderYearlyTable();
-  renderAnalysisSelectors();
-  renderAnalysisTable();
-  renderStats();
-  renderCategoriesManager();
+  safeRun(renderCurrentMonthKpi);
+  safeRun(renderFilterCategoryOptions);
+  safeRun(renderMonths);
+  safeRun(renderYearlySelect);
+  safeRun(renderYearlyTable);
+  safeRun(renderAnalysisSelectors);
+  safeRun(renderAnalysisTable);
+  safeRun(renderStats);
+  safeRun(renderCategoriesManager);
 }
 
 const LEGACY_CATEGORY_MAP = {
@@ -1236,6 +1242,7 @@ document.getElementById('addCatBtn').addEventListener('click', async ()=>{
     newGroup.subs = [{ id: slugId('sub', subName), label: subName }];
   }
   list.push(newGroup);
+  if(t==='income') INCOME_GROUPS = list; else EXPENSE_GROUPS = list;
   document.getElementById('newCatName').value = '';
   document.getElementById('newSubName').value = '';
   await saveData();
@@ -1252,37 +1259,6 @@ document.getElementById('resetCategoriesBtn').addEventListener('click', async ()
   setActiveType(state.activeType);
   renderAll();
   showToast('Οι κατηγορίες επανήλθαν');
-});
-
-document.getElementById('syncUrlInput').addEventListener('change', (ev)=>{
-  try{ localStorage.setItem(SYNC_URL_KEY, ev.target.value.trim()); }catch(_){}
-});
-
-document.getElementById('syncNowBtn').addEventListener('click', async ()=>{
-  const url = (document.getElementById('syncUrlInput').value||'').trim();
-  try{ localStorage.setItem(SYNC_URL_KEY, url); }catch(_){}
-  if(!url){ showToast('⚠️ Βάλε πρώτα URL του Google Apps Script'); return; }
-  try{
-    showToast('Γίνεται συγχρονισμός...');
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {'Content-Type': 'text/plain;charset=utf-8'},
-      body: JSON.stringify({ action: 'sync', entries: state.entries })
-    });
-    if(!res.ok) throw new Error('HTTP '+res.status);
-    const data = await res.json();
-    const remoteEntries = Array.isArray(data.entries) ? data.entries : [];
-    const { uniqueToAdd } = mergeIncomingEntries(remoteEntries);
-    if(uniqueToAdd.length>0){
-      state.entries.push(...uniqueToAdd);
-      await saveData();
-      renderAll();
-    }
-    showToast('Ο συγχρονισμός ολοκληρώθηκε (+' + uniqueToAdd.length + ' νέες)');
-  }catch(err){
-    console.error(err);
-    showToast('⚠️ Αποτυχία συγχρονισμού — έλεγξε το URL και τα δικαιώματα');
-  }
 });
 
 document.getElementById('exportExcelBtn').addEventListener('click', ()=>{
@@ -1391,11 +1367,13 @@ document.getElementById('clearAllBtn').addEventListener('click', async ()=>{
 (async function init(){
   document.getElementById('monthsContainer').innerHTML = '<div class="card empty">Φόρτωση...</div>';
   await loadData();
-  updateStorageBanner();
-  setActiveType('expense');
-  document.getElementById('entryDate').value = localTodayStr();
-  const today = new Date();
-  document.getElementById('stampDate').innerHTML = String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'<br>'+today.getFullYear();
+  safeRun(updateStorageBanner);
+  safeRun(()=>setActiveType('expense'));
+  safeRun(()=>{ document.getElementById('entryDate').value = localTodayStr(); });
+  safeRun(()=>{
+    const today = new Date();
+    document.getElementById('stampDate').innerHTML = String(today.getDate()).padStart(2,'0')+'/'+String(today.getMonth()+1).padStart(2,'0')+'<br>'+today.getFullYear();
+  });
   renderAll();
 })();
 
