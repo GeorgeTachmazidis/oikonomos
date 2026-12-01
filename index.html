@@ -17,14 +17,14 @@
     --paper:#E7E1D0;
     --paper-light:#F2EEE1;
     --card:#FBF9F3;
-    --ink:#232C24;
-    --ink-soft:#5B6459;
+    --ink:#111111;
+    --ink-soft:#525B51;
     --cover:#2A392F;
     --cover-light:#3B4F41;
-    --red:#A23E2E;
-    --red-bg:#F5E3DD;
-    --green:#3E6650;
-    --green-bg:#E3ECE2;
+    --red:#C62828;
+    --red-bg:#F7E0DE;
+    --green:#1B7A3E;
+    --green-bg:#DFF0E5;
     --line:#C9BE9F;
     --gold:#9C7A3C;
     --radius:10px;
@@ -123,7 +123,7 @@
   .kpi-box .kl{display:block; font-size:11px; color:var(--ink-soft);}
   .kpi-box .kv{
     display:block; font-family:var(--font-mono); font-weight:700; font-size:12.5px;
-    margin-top:.1rem; white-space:nowrap;
+    margin-top:.1rem; white-space:nowrap; color:var(--ink);
   }
   .kpi-box .kv.inc{color:var(--green);}
   .kpi-box .kv.exp{color:var(--red);}
@@ -145,7 +145,7 @@
   .row3{display:grid; grid-template-columns:1fr 1fr auto; gap:.5rem; align-items:end;}
   button.primary{
     width:100%; margin-top:1rem; padding:.8rem; border:none; border-radius:8px;
-    font-weight:700; font-size:15px; cursor:pointer; color:var(--paper-light);
+    font-weight:700; font-size:15px; cursor:pointer; color:#FFFFFF;
   }
   button.primary[data-type="expense"]{background:var(--red);}
   button.primary[data-type="income"]{background:var(--green);}
@@ -167,19 +167,18 @@
   summary .chev{font-size:12px; color:var(--ink-soft); transition:transform .15s; display:inline-block;}
   details[open] summary .chev{transform:rotate(90deg);}
 
-  /* Διόρθωση συνόλων μήνα: ορατά έσοδα (πράσινο), έξοδα (κόκκινο) & σύνολο χωρίς κόψιμο */
   .month-meta{
     display:flex; flex-wrap:wrap; gap:.35rem .65rem;
     font-family:var(--font-mono); font-size:12px; color:var(--ink); align-items:center;
     max-width:100%;
   }
   .month-meta span, .month-meta b{white-space:nowrap;}
-  .month-meta b{font-weight:700;}
+  .month-meta b{font-weight:700; color:var(--ink);}
   .month-meta .inc{color:var(--green); font-weight:700;}
   .month-meta .exp{color:var(--red); font-weight:700;}
 
   .cmp-banner{
-    font-size:12px; color:var(--ink-soft); background:var(--paper-light);
+    font-size:12px; color:var(--ink); background:var(--paper-light);
     border:1px dashed var(--line); border-radius:8px; padding:.45rem .65rem;
     margin-bottom:.65rem; line-height:1.45;
   }
@@ -191,10 +190,10 @@
   .catline{display:flex; justify-content:space-between; gap:.5rem; padding:.22rem 0; font-size:13px; align-items:baseline;}
   .catline.sub{padding-left:1.1rem; color:var(--ink-soft); font-size:12.5px;}
   .catline .amt-wrap{display:inline-flex; align-items:baseline; gap:.45rem; flex-shrink:0;}
-  .catline .diff{font-family:var(--font-mono); font-size:11px; white-space:nowrap;}
+  .catline .diff{font-family:var(--font-mono); font-size:11px; font-weight:600; white-space:nowrap;}
   .catline .diff.up{color:var(--red);}
   .catline .diff.down{color:var(--green);}
-  .catline .amt{font-family:var(--font-mono); white-space:nowrap; font-weight:600;}
+  .catline .amt{font-family:var(--font-mono); white-space:nowrap; font-weight:600; color:var(--ink);}
 
   .toggle-entries-btn{
     width:100%; margin-top:.65rem; padding:.5rem .7rem; border:1px solid var(--line);
@@ -210,19 +209,19 @@
   .entry.expense{background:var(--red-bg);}
   .entry.income{background:var(--green-bg);}
   .entry.separate{background:#EEE3C2;}
-  .entry .amt.separate{color:var(--gold);}
+  .entry .amt.separate{color:var(--ink);}
   .sepbox{display:block; margin-top:.6rem; padding:.5rem .6rem; border:1px dashed var(--gold); border-radius:6px; background:#F6EFD8; font-size:13px; font-weight:600;}
   .sepbox .seph{font-weight:700; margin-bottom:.3rem;}
   .sepbox .sepl{display:flex; justify-content:space-between; gap:.5rem; padding:.1rem 0; font-weight:500;}
   .sepbox .sepl.tot{border-top:1px solid var(--gold); margin-top:.2rem; padding-top:.3rem; font-weight:700;}
   .sepbox small{font-weight:400; color:var(--ink-soft);}
-  .sepbox .amt{font-family:var(--font-mono); color:var(--gold); white-space:nowrap;}
-  .sepbox .amt.inc{color:var(--green);}
-  .sepbox .amt.exp{color:var(--red);}
+  .sepbox .amt{font-family:var(--font-mono); color:var(--ink); white-space:nowrap;}
+  .sepbox .amt.inc{color:var(--green); font-weight:700;}
+  .sepbox .amt.exp{color:var(--red); font-weight:700;}
   .entry .left{display:flex; align-items:baseline; gap:.5rem; min-width:0; flex:1;}
   .entry .cat{font-weight:600; font-size:13.5px; flex-shrink:0; max-width:55%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .entry .desc{font-size:12.5px; color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;}
-  .entry .amt{font-family:var(--font-mono); font-weight:700; font-size:13.5px; flex-shrink:0; white-space:nowrap;}
+  .entry .amt{font-family:var(--font-mono); font-weight:700; font-size:13.5px; flex-shrink:0; white-space:nowrap; color:var(--ink);}
   .entry .amt.expense{color:var(--red);}
   .entry .amt.income{color:var(--green);}
   .entry .actions{display:none; justify-content:flex-end; gap:.4rem; margin-top:.4rem;}
@@ -230,11 +229,11 @@
   .dayhead{display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin:.8rem 0 .35rem; padding-bottom:.2rem; border-bottom:1px solid var(--line); font-size:12px; font-weight:700; color:var(--ink-soft);}
   .dayhead:first-child{margin-top:0;}
   .dayhead .dt{font-family:var(--font-display); font-size:13px; color:var(--ink);}
-  .dayhead .tot{font-family:var(--font-mono); display:flex; gap:.6rem; flex-wrap:wrap; justify-content:flex-end;}
+  .dayhead .tot{font-family:var(--font-mono); display:flex; gap:.6rem; flex-wrap:wrap; justify-content:flex-end; color:var(--ink);}
   .dayhead .tot span{white-space:nowrap;}
   .dayhead .tot .neg{color:var(--red);}
   .dayhead .tot .pos{color:var(--green);}
-  .dayhead .tot .sep{color:var(--gold);}
+  .dayhead .tot .sep{color:var(--ink);}
   .icon-btn{
     border:1px solid var(--line); background:var(--card); border-radius:6px; width:32px; height:32px;
     cursor:pointer; font-size:14px; color:var(--ink-soft); flex-shrink:0;
@@ -243,7 +242,7 @@
   .filters{display:grid; grid-template-columns:1.2fr 1fr auto; gap:.45rem; margin-bottom:.8rem;}
   .filters input, .filters select{font-size:13px; padding:.5rem;}
   .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:8px; background:var(--paper-light);}
-  table.ytable{width:100%; border-collapse:collapse; font-size:12.5px; min-width:340px;}
+  table.ytable{width:100%; border-collapse:collapse; font-size:12.5px; min-width:340px; color:var(--ink);}
   table.ytable th, table.ytable td{
     padding:.42rem .45rem; text-align:right; border-bottom:1px solid var(--line);
     font-family:var(--font-mono); white-space:nowrap;
@@ -255,7 +254,7 @@
   }
   table.ytable tbody tr:nth-child(even) td{background:rgba(251,249,243,.55);}
   table.ytable tbody tr:nth-child(even) td:first-child{background:var(--card);}
-  table.ytable tfoot td{font-weight:700; border-top:2px solid var(--ink); border-bottom:none; background:var(--card);}
+  table.ytable tfoot td{font-weight:700; border-top:2px solid var(--ink); border-bottom:none; background:var(--card); color:var(--ink);}
   .empty{text-align:center; color:var(--ink-soft); padding:1.5rem 1rem; font-size:14px;}
   .export-grid{display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin-bottom:.7rem;}
   .import-row{display:flex; gap:.5rem; align-items:center; margin-top:.5rem;}
@@ -304,22 +303,22 @@
   .month-strip{display:flex; gap:.4rem; overflow-x:auto; padding-bottom:.3rem;}
   .month-pill{flex:0 0 auto; background:var(--paper-light); border:1px solid var(--line); border-radius:8px; padding:.4rem .65rem; text-align:center;}
   .month-pill .mlabel{display:block; color:var(--ink-soft); font-size:10px; letter-spacing:.05em; font-family:var(--font-mono);}
-  .month-pill .mval{display:block; font-weight:700; color:var(--red); font-family:var(--font-mono); font-size:13px; white-space:nowrap;}
+  .month-pill .mval{display:block; font-weight:700; color:var(--ink); font-family:var(--font-mono); font-size:13px; white-space:nowrap;}
   .month-pill.total{background:var(--cover); border-color:var(--cover);}
   .month-pill.total .mlabel{color:#B9C9BB;}
   .month-pill.total .mval{color:var(--paper-light);}
   .stat-chips{display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-bottom:.9rem;}
   .stat-chip{background:var(--paper-light); border:1px solid var(--line); border-radius:8px; padding:.5rem .65rem; min-width:0;}
   .stat-chip .k{display:block; font-size:11px; color:var(--ink-soft);}
-  .stat-chip .v{display:block; font-family:var(--font-mono); font-weight:700; font-size:13.5px; margin-top:.1rem;}
+  .stat-chip .v{display:block; font-family:var(--font-mono); font-weight:700; font-size:13.5px; margin-top:.1rem; color:var(--ink);}
   .stat-chip .s{display:block; font-size:11.5px; color:var(--ink-soft); white-space:nowrap;}
   .donut-wrap{display:flex; justify-content:center; margin-bottom:.6rem;}
   .legend-row{display:flex; align-items:center; gap:.5rem; padding:.3rem 0; border-bottom:1px dashed var(--line); font-size:13px;}
   .legend-row:last-child{border-bottom:none;}
   .legend-row .dot{width:10px; height:10px; border-radius:50%; flex-shrink:0;}
   .legend-row .nm{flex:1; min-width:0;}
-  .legend-row .pc{font-family:var(--font-mono); font-size:12px; color:var(--ink-soft); width:3rem; text-align:right; white-space:nowrap;}
-  .legend-row .am{font-family:var(--font-mono); font-weight:600; width:6.6rem; text-align:right; white-space:nowrap;}
+  .legend-row .pc{font-family:var(--font-mono); font-size:12px; color:var(--ink); width:3rem; text-align:right; white-space:nowrap;}
+  .legend-row .am{font-family:var(--font-mono); font-weight:600; width:6.6rem; text-align:right; white-space:nowrap; color:var(--ink);}
   .subhead{font-size:12px; color:var(--ink-soft); margin-bottom:.6rem;}
 </style>
 </head>
@@ -346,7 +345,7 @@
   </div>
 </nav>
 
-<div id="storageBanner" style="display:none; background:#F5E3DD; color:var(--red); font-size:12.5px; padding:.7rem 1.2rem; text-align:center; line-height:1.5;">
+<div id="storageBanner" style="display:none; background:#F7E0DE; color:var(--red); font-size:12.5px; padding:.7rem 1.2rem; text-align:center; line-height:1.5;">
   ⚠️ Ο browser σου μπλόκαρε την τοπική αποθήκευση εδώ (συχνά συμβαίνει σε ιδιωτική περιήγηση) — οι καταχωρήσεις θα κρατηθούν μόνο όσο έχεις ανοιχτή τη σελίδα. Εξήγαγε σε JSON τακτικά για να μη χάνεις δεδομένα.
 </div>
 
@@ -433,7 +432,7 @@
   <section>
     <div class="card">
       <h2 class="section-title">Ανάλυση κατηγορίας</h2>
-      <div class="subhead">Μηνιαία &amp; ετήσια ανάλυση για μία κατηγορία (π.χ. ΕΝΦΙΑ/ΕΦΟΡΙΑ, Ρεύμα, Ύδρευση)</div>
+      <div class="subhead">Μηνιαία &amp; ετήσια ανάλυση ανά κατηγορία</div>
       <select id="analysisGroup"></select>
       <select id="analysisYear"></select>
       <div id="analysisTableWrap" style="margin-top:.7rem;"></div>
@@ -497,7 +496,7 @@
 
 <footer class="note">
   Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα μεταφέρεις στην άλλη συσκευή, κάνε «Εξαγωγή JSON», στείλε το αρχείο με email και κάνε «Εισαγωγή» εκεί.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-01-tabs</div>
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-01-tabs-v2</div>
 </footer>
 
 </div>
@@ -841,7 +840,6 @@ function renderMonths(){
     const carry = prevInc - prevExp;
     const total = carry + income - expense;
 
-    // Σύγκριση με προηγούμενο μήνα (αν υπάρχουν δεδομένα στον προηγούμενο μήνα)
     const pMk = prevMonthKeyOf(mk);
     const prevMonthEntries = pMk ? state.entries.filter(e=>monthKeyOf(e.date)===pMk && !isSeparate(e)) : [];
     let cmpHtml = '';
@@ -994,7 +992,7 @@ function renderYearlyTable(){
     <div class="table-scroll">
       <table class="ytable">
         <thead><tr><th>Μήνας</th><th>Έσοδα</th><th>Έξοδα</th><th>Υπόλοιπο</th>${sepGroups.map(g=>`<th>${escapeHtml(g.label)} έσ.</th><th>${escapeHtml(g.label)} έξ.</th><th>${escapeHtml(g.label)} υπ.</th>`).join('')}</tr></thead>
-        <tbody>${months.map(mo=>`<tr><td>${MONTH_NAMES[mo.m-1]}</td><td style="color:var(--green)">${fmtMoney(mo.inc)}</td><td style="color:var(--red)">${fmtMoney(mo.exp)}</td><td>${fmtMoney(mo.bal)}</td>${mo.sep.map(s=>`<td style="color:var(--green)">${fmtMoney(s.cur.inc)}</td><td style="color:var(--red)">${fmtMoney(s.cur.exp)}</td><td>${fmtMoney(s.upto.bal)}</td>`).join('')}</tr>`).join('')}</tbody>
+        <tbody>${months.map(mo=>`<tr><td>${MONTH_NAMES[mo.m-1]}</td><td style="color:var(--green);font-weight:700">${fmtMoney(mo.inc)}</td><td style="color:var(--red);font-weight:700">${fmtMoney(mo.exp)}</td><td>${fmtMoney(mo.bal)}</td>${mo.sep.map(s=>`<td style="color:var(--green);font-weight:700">${fmtMoney(s.cur.inc)}</td><td style="color:var(--red);font-weight:700">${fmtMoney(s.cur.exp)}</td><td>${fmtMoney(s.upto.bal)}</td>`).join('')}</tr>`).join('')}</tbody>
         <tfoot><tr><td>Σύνολο ${year}</td><td style="color:var(--green)">${fmtMoney(totInc)}</td><td style="color:var(--red)">${fmtMoney(totExp)}</td><td>${fmtMoney(totInc-totExp)}</td>${totSep.map(s=>`<td style="color:var(--green)">${fmtMoney(s.inc)}</td><td style="color:var(--red)">${fmtMoney(s.exp)}</td><td>${fmtMoney(s.bal)}</td>`).join('')}</tr></tfoot>
       </table>
     </div>
@@ -1007,7 +1005,7 @@ function renderAnalysisSelectors(){
   const expGroups = groupsFor('expense');
   gsel.innerHTML = expGroups.map(g=>`<option value="${g.id}">${escapeHtml(g.label)}</option>`).join('');
   if(expGroups.some(g=>g.id===currentG)) gsel.value = currentG;
-  else gsel.value = expGroups.some(g=>g.id==='enfia_eforia') ? 'enfia_eforia' : (expGroups[0] ? expGroups[0].id : '');
+  else gsel.value = expGroups.some(g=>g.id==='market') ? 'market' : (expGroups[0] ? expGroups[0].id : '');
 
   const ysel = document.getElementById('analysisYear');
   const years = [...new Set(state.entries.map(e=>e.date.slice(0,4)))].sort().reverse();
