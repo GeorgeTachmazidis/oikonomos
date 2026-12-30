@@ -224,6 +224,8 @@
   .entry .amt{font-family:var(--font-mono); font-weight:700; font-size:13.5px; flex-shrink:0; white-space:nowrap; color:var(--ink);}
   .entry .amt.expense{color:var(--red);}
   .entry .amt.income{color:var(--green);}
+  .entry .pay{font-size:11px; border:1px solid var(--line); background:var(--card); border-radius:999px; padding:0 .4rem; flex-shrink:0; white-space:nowrap;}
+  .paybox{margin-top:.6rem; font-size:13px;}
   .entry .actions{display:none; justify-content:flex-end; gap:.4rem; margin-top:.4rem;}
   .entry.open .actions{display:flex;}
   .dayhead{display:flex; justify-content:space-between; align-items:baseline; gap:.5rem; margin:.8rem 0 .35rem; padding-bottom:.2rem; border-bottom:1px solid var(--line); font-size:12px; font-weight:700; color:var(--ink-soft);}
@@ -239,7 +241,7 @@
     cursor:pointer; font-size:14px; color:var(--ink-soft); flex-shrink:0;
   }
   .icon-btn.danger{color:var(--red); background:var(--red-bg); border-color:#DFB7AC;}
-  .filters{display:grid; grid-template-columns:1.2fr 1fr auto; gap:.45rem; margin-bottom:.8rem;}
+  .filters{display:grid; grid-template-columns:1fr 1fr; gap:.45rem; margin-bottom:.8rem;}
   .filters input, .filters select{font-size:13px; padding:.5rem;}
   .table-scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--line); border-radius:8px; background:var(--paper-light);}
   table.ytable{width:100%; border-collapse:collapse; font-size:12.5px; min-width:340px; color:var(--ink);}
@@ -371,6 +373,13 @@
         </div>
         <label for="entryCategory">Κατηγορία / Κλάδος</label>
         <select id="entryCategory"></select>
+        <label for="entryPay" id="entryPayLabel">Τρόπος πληρωμής</label>
+        <select id="entryPay">
+          <option value="cash">💶 Μετρητά</option>
+          <option value="debit">💳 Χρεωστική κάρτα</option>
+          <option value="credit">💳 Πιστωτική κάρτα</option>
+          <option value="ebank">🏦 e-banking</option>
+        </select>
         <label for="entryDesc">Περιγραφή</label>
         <input type="text" id="entryDesc" placeholder="προαιρετική σημείωση...">
         <button type="submit" class="primary" data-type="expense" id="submitBtn">Καταχώρηση εξόδου</button>
@@ -396,6 +405,13 @@
           <option value="">Όλα</option>
           <option value="expense">Έξοδα</option>
           <option value="income">Έσοδα</option>
+        </select>
+        <select id="filterPay">
+          <option value="">Όλοι οι τρόποι</option>
+          <option value="cash">Μετρητά</option>
+          <option value="debit">Χρεωστική</option>
+          <option value="credit">Πιστωτική</option>
+          <option value="ebank">e-banking</option>
         </select>
       </div>
       <div id="monthsContainer"></div>
@@ -496,7 +512,7 @@
 
 <footer class="note">
   Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα μεταφέρεις στην άλλη συσκευή, κάνε «Εξαγωγή JSON», στείλε το αρχείο με email και κάνε «Εισαγωγή» εκεί.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-01-tabs-v2</div>
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-30-pay</div>
 </footer>
 
 </div>
@@ -529,6 +545,26 @@ const DEFAULT_INCOME_GROUPS = [
 const MONTH_NAMES = ['Ιανουάριος','Φεβρουάριος','Μάρτιος','Απρίλιος','Μάιος','Ιούνιος','Ιούλιος','Αύγουστος','Σεπτέμβριος','Οκτώβριος','Νοέμβριος','Δεκέμβριος'];
 const MONTH_ABBR = ['ΙΑΝ','ΦΕΒ','ΜΑΡ','ΑΠΡ','ΜΑΪ','ΙΟΥΝ','ΙΟΥΛ','ΑΥΓ','ΣΕΠ','ΟΚΤ','ΝΟΕ','ΔΕΚ'];
 
+const PAY_LABELS = {cash:'Μετρητά', debit:'Χρεωστική', credit:'Πιστωτική', ebank:'e-banking'};
+// Παλιές κινήσεις χωρίς τρόπο πληρωμής = μετρητά
+function payOf(e){ return Object.prototype.hasOwnProperty.call(PAY_LABELS, e.pay) ? e.pay : 'cash'; }
+function parsePay(raw){
+  const t = String(raw||'').toLowerCase();
+  if(/χρεωστ|debit/.test(t)) return 'debit';
+  if(/πιστωτ|credit/.test(t)) return 'credit';
+  if(/bank/.test(t)) return 'ebank';
+  return 'cash';
+}
+function payLines(list){
+  return Object.keys(PAY_LABELS).map(k=>{
+    const v = list.filter(e=>e.type==='expense' && !isSeparate(e) && payOf(e)===k).reduce((s,e)=>s+e.amount,0);
+    return v>0 ? `<div class="catline"><span>${PAY_LABELS[k]}</span><span class="amt">${fmtMoney(v)}</span></div>` : '';
+  }).join('');
+}
+function payBox(list){
+  const lines = payLines(list);
+  return lines ? `<div class="paybox"><b>Έξοδα ανά τρόπο πληρωμής</b>${lines}</div>` : '';
+}
 const STORAGE_KEY = 'oikonomos_entries_v1';
 const CATS_KEY = 'oikonomos_categories_v1';
 const JSON_BACKUP_KEY = 'oikonomos_last_json_export_v1';
@@ -718,6 +754,7 @@ function setActiveType(type){
   document.getElementById('tabExpense').classList.toggle('active', state.activeType==='expense');
   document.getElementById('tabIncome').classList.toggle('active', state.activeType==='income');
   document.getElementById('entryCategory').innerHTML = categoryOptionsHTML(state.activeType);
+  document.getElementById('entryPayLabel').textContent = state.activeType==='income' ? 'Τρόπος είσπραξης' : 'Τρόπος πληρωμής';
   const btn = document.getElementById('submitBtn');
   btn.dataset.type = state.activeType;
   btn.textContent = state.editingId ? 'Ενημέρωση καταχώρησης' : (state.activeType==='income' ? 'Καταχώρηση εσόδου' : 'Καταχώρηση εξόδου');
@@ -741,6 +778,7 @@ function startEdit(id){
   document.getElementById('entryAmount').value = String(e.amount).replace('.', ',');
   document.getElementById('entryCategory').value = e.groupId+':'+(e.subId||'');
   document.getElementById('entryDesc').value = e.description||'';
+  document.getElementById('entryPay').value = payOf(e);
   document.getElementById('submitBtn').textContent = 'Ενημέρωση καταχώρησης';
   document.getElementById('cancelEditBtn').style.display = 'inline-block';
 }
@@ -802,8 +840,10 @@ function getFilteredEntries(){
   const search = (document.getElementById('searchInput').value||'').trim().toLowerCase();
   const catFilter = document.getElementById('filterCategory').value;
   const typeFilter = document.getElementById('filterType').value;
+  const payFilter = document.getElementById('filterPay').value;
   return state.entries.filter(e=>{
     if(typeFilter && e.type!==typeFilter) return false;
+    if(payFilter && payOf(e)!==payFilter) return false;
     if(search && !(e.description||'').toLowerCase().includes(search) && !catLabel(e).toLowerCase().includes(search)) return false;
     if(catFilter && e.groupId!==catFilter) return false;
     return true;
@@ -826,7 +866,7 @@ function renderMonths(){
     return;
   }
   const monthKeys = [...new Set(state.entries.map(e=>monthKeyOf(e.date)))].sort().reverse();
-  const isFiltering = document.getElementById('searchInput').value.trim() !== '' || document.getElementById('filterCategory').value !== '' || document.getElementById('filterType').value !== '';
+  const isFiltering = document.getElementById('searchInput').value.trim() !== '' || document.getElementById('filterCategory').value !== '' || document.getElementById('filterType').value !== '' || document.getElementById('filterPay').value !== '';
   let html = '';
   monthKeys.forEach((mk, idx)=>{
     const monthEntriesAll = state.entries.filter(e=>monthKeyOf(e.date)===mk);
@@ -910,6 +950,7 @@ function renderMonths(){
             <div class="left">
               <span class="cat">${escapeHtml(catLabel(e))}</span>
               ${e.description ? `<span class="desc">${escapeHtml(e.description)}</span>` : ''}
+              ${payOf(e)!=='cash' ? `<span class="pay">${PAY_LABELS[payOf(e)]}</span>` : ''}
             </div>
             <div class="amt ${e.type}${isSeparate(e)?' separate':''}">${e.type==='income'?'+':'-'}${fmtMoney(e.amount)}</div>
           </div>
@@ -935,6 +976,7 @@ function renderMonths(){
         <div class="details-inner">
           ${cmpHtml}
           ${breakdownHtml}
+          ${payBox(monthEntriesAll)}
           ${sepHtml}
           <button type="button" class="toggle-entries-btn" onclick="toggleMonthEntries('${mk}', this)">
             <span>Αναλυτικές κινήσεις (${sortedEntries.length})</span>
@@ -1104,7 +1146,8 @@ function renderStats(){
         <text x="90" y="104" text-anchor="middle" font-size="14" font-weight="700" fill="var(--ink)" font-family="ui-monospace, Menlo, Consolas, monospace">${fmtMoney(total)}</text>
       </svg>
     </div>
-    <div>${legend}</div>`;
+    <div>${legend}</div>
+    ${payBox(inPeriod)}`;
 }
 
 function renderCategoriesManager(){
@@ -1327,7 +1370,7 @@ function mapRowToEntry(row){
   const resolved = resolveCategory(catRaw, subRaw, type);
   if(!resolved) return null;
   if(!(date && amount>0)) return null;
-  return { id: uid(), date, amount, groupId: resolved.groupId, subId: resolved.subId, description: desc, type };
+  return { id: uid(), date, amount, groupId: resolved.groupId, subId: resolved.subId, description: desc, type, pay: parsePay(row['Τρόπος πληρωμής'] ?? row['ΤΡΟΠΟΣ ΠΛΗΡΩΜΗΣ'] ?? row['Payment']) };
 }
 function entrySignature(e){
   return [e.date, e.type, e.groupId, e.subId||'', Number(e.amount).toFixed(2), (e.description||'').trim().toLowerCase()].join('|');
@@ -1345,6 +1388,7 @@ function mergeIncomingEntries(rawList){
       groupId: item.groupId,
       subId: item.subId || null,
       description: item.description || '',
+      pay: payOf(item),
       type: item.type === 'income' ? 'income' : 'expense'
     };
     const sig = entrySignature(normalized);
@@ -1369,13 +1413,14 @@ document.getElementById('entryForm').addEventListener('submit', async (ev)=>{
   const amount = parseAmount(document.getElementById('entryAmount').value);
   const [groupId, subId] = document.getElementById('entryCategory').value.split(':');
   const description = document.getElementById('entryDesc').value.trim();
+  const pay = document.getElementById('entryPay').value;
   if(!date || amount<=0){ showToast('⚠️ Συμπλήρωσε ημερομηνία και ποσό μεγαλύτερο από 0'); return; }
   if(state.editingId){
     const e = state.entries.find(x=>x.id===state.editingId);
-    Object.assign(e, {date, amount, groupId, subId: subId||null, description, type: state.activeType});
+    Object.assign(e, {date, amount, groupId, subId: subId||null, description, pay, type: state.activeType});
     showToast('Η κίνηση ενημερώθηκε');
   }else{
-    state.entries.push({ id: uid(), date, amount, groupId, subId: subId||null, description, type: state.activeType });
+    state.entries.push({ id: uid(), date, amount, groupId, subId: subId||null, description, pay, type: state.activeType });
     showToast(state.activeType==='income' ? 'Το έσοδο αποθηκεύτηκε' : 'Το έξοδο αποθηκεύτηκε');
   }
   await saveData();
@@ -1386,6 +1431,7 @@ document.getElementById('entryForm').addEventListener('submit', async (ev)=>{
 document.getElementById('searchInput').addEventListener('input', renderMonths);
 document.getElementById('filterCategory').addEventListener('change', renderMonths);
 document.getElementById('filterType').addEventListener('change', renderMonths);
+document.getElementById('filterPay').addEventListener('change', renderMonths);
 document.getElementById('yearlySelect').addEventListener('change', renderYearlyTable);
 document.getElementById('analysisGroup').addEventListener('change', renderAnalysisTable);
 document.getElementById('analysisYear').addEventListener('change', renderAnalysisTable);
@@ -1433,6 +1479,7 @@ document.getElementById('exportExcelBtn').addEventListener('click', ()=>{
       'Κατηγορία': g ? g.label : e.groupId,
       'Υποκατηγορία': sub,
       'Περιγραφή': e.description||'',
+      'Τρόπος πληρωμής': PAY_LABELS[payOf(e)],
       'Ποσό': e.amount
     };
   });
@@ -1468,7 +1515,7 @@ document.getElementById('importFile').addEventListener('change', async (ev)=>{
       if(!Array.isArray(data)) throw new Error('bad format');
       data.forEach(item=>{
         if(item && item.date && typeof item.amount==='number' && item.groupId && item.type){
-          toAdd.push({ id: uid(), date: normalizeDate(item.date), amount: item.amount, groupId: item.groupId, subId: item.subId||null, description: item.description||'', type: item.type });
+          toAdd.push({ id: uid(), date: normalizeDate(item.date), amount: item.amount, groupId: item.groupId, subId: item.subId||null, description: item.description||'', pay: payOf(item), type: item.type });
         }else{
           const entry = mapRowToEntry(item||{});
           if(entry) toAdd.push(entry);
