@@ -521,7 +521,7 @@
 
 <footer class="note">
   Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα μεταφέρεις στην άλλη συσκευή, κάνε «Εξαγωγή JSON», στείλε το αρχείο με email και κάνε «Εισαγωγή» εκεί.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-31-bold</div>
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-31-sync</div>
 </footer>
 
 </div>
@@ -688,6 +688,37 @@ function renderJsonBackupStatus(){
   if(el2) el2.textContent = txt;
 }
 
+function slugBase(t){ return String(t||'').toLowerCase().trim().replace(/[^a-zα-ωάέήίόύώ0-9]+/gi,'_').replace(/^_|_$/g,'').slice(0,18); }
+// Βρίσκει κατηγορία με ίδιο id ή όνομα, αλλιώς τη δημιουργεί
+function findOrAdd(list, id, name){
+  let item = list.find(x=>x.id===id);
+  if(item) return item;
+  const m = String(id).match(/^(?:sub|exp|inc)_(.+)_[a-z0-9]{1,3}$/);
+  const base = name ? slugBase(name) : (m ? m[1] : '');
+  if(!base) return null;
+  item = list.find(x=>slugBase(x.label)===base);
+  if(item) return item;
+  const label = name || (base.charAt(0).toUpperCase()+base.slice(1)).replace(/_/g,' ');
+  item = {id, label};
+  list.push(item);
+  return item;
+}
+function adoptCategory(e, catName, subName){
+  const g = findOrAdd(groupsFor(e.type==='income'?'income':'expense'), e.groupId, catName);
+  if(!g) return;
+  e.groupId = g.id;
+  if(!e.subId) return;
+  const subs = g.subs || [];
+  const sub = findOrAdd(subs, e.subId, subName);
+  if(!sub) return;
+  g.subs = subs;
+  e.subId = sub.id;
+}
+function withNames(e){
+  const g = findGroup(e.type, e.groupId);
+  const sub = g && g.subs && g.subs.find(x=>x.id===e.subId);
+  return {...e, catName: g ? g.label : '', subName: sub ? sub.label : ''};
+}
 async function loadData(){
   try{
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -705,6 +736,9 @@ async function loadData(){
         INCOME_GROUPS = parsedCats.income;
       }
     }
+    const before = JSON.stringify(state.entries);
+    state.entries.forEach(e=>adoptCategory(e));
+    if(JSON.stringify(state.entries)!==before) await saveData();
     const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
     if(savedTab) state.activeTab = savedTab;
   }catch(e){
@@ -1500,7 +1534,7 @@ document.getElementById('exportExcelBtn').addEventListener('click', ()=>{
 
 document.getElementById('exportJsonBtn').addEventListener('click', ()=>{
   if(state.entries.length===0){ showToast('Δεν υπάρχουν δεδομένα για εξαγωγή'); return; }
-  const blob = new Blob([JSON.stringify(state.entries, null, 2)], {type:'application/json'});
+  const blob = new Blob([JSON.stringify(state.entries.map(withNames), null, 2)], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = 'oikonomos_' + localTodayStr() + '.json';
@@ -1525,6 +1559,7 @@ document.getElementById('importFile').addEventListener('change', async (ev)=>{
       data.forEach(item=>{
         if(item && item.date && typeof item.amount==='number' && item.groupId && item.type){
           toAdd.push({ id: uid(), date: normalizeDate(item.date), amount: item.amount, groupId: item.groupId, subId: item.subId||null, description: item.description||'', pay: payOf(item), type: item.type });
+          adoptCategory(toAdd[toAdd.length-1], item.catName, item.subName);
         }else{
           const entry = mapRowToEntry(item||{});
           if(entry) toAdd.push(entry);
@@ -1543,6 +1578,9 @@ document.getElementById('importFile').addEventListener('change', async (ev)=>{
       ev.target.value=''; return;
     }
     if(toAdd.length>0){
+      await saveData();
+      setActiveType(state.activeType);
+      renderAll();
       const { uniqueToAdd, duplicates } = mergeIncomingEntries(toAdd);
       if(uniqueToAdd.length>0){
         state.entries.push(...uniqueToAdd);
