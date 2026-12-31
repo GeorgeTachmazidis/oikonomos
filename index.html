@@ -327,6 +327,7 @@
   .picker{position:fixed; inset:0; z-index:60; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; padding:1rem;}
   .picker-list{background:#FFF; border-radius:16px; width:100%; max-width:480px; max-height:85%; overflow-y:auto;}
   .picker-list button{display:flex; justify-content:space-between; width:100%; padding:.85rem 1rem; border:none; border-bottom:1px solid #CCC; background:#FFF; color:var(--ink); font-size:16px; text-align:left; white-space:pre; cursor:pointer;}
+  .picker-list button.main{font-weight:700;}
   .picker-list button:nth-child(even){background:#E4E4E4;}
   .picker-list button[aria-selected="true"]{font-weight:700;}
   .picker-list button[aria-selected="true"]::after{content:"✓";}
@@ -520,7 +521,7 @@
 
 <footer class="note">
   Τα δεδομένα αποθηκεύονται τοπικά στη συσκευή/browser που ανοίγεις την εφαρμογή. Για να τα μεταφέρεις στην άλλη συσκευή, κάνε «Εξαγωγή JSON», στείλε το αρχείο με email και κάνε «Εισαγωγή» εκεί.
-  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-31-list</div>
+  <div style="margin-top:.5rem; font-family:monospace; opacity:.7;">build: 2026-12-31-bold</div>
 </footer>
 
 </div>
@@ -1604,7 +1605,8 @@ document.addEventListener('click', ev=>{
   const list = document.createElement('div'); list.className='picker-list';
   [...sel.options].forEach((o,i)=>{
     const b = document.createElement('button');
-    b.type='button'; b.textContent=o.text; b.setAttribute('aria-selected', i===sel.selectedIndex);
+    b.type='button'; b.textContent=o.text;
+    if(o.value.endsWith(':')) b.className='main'; // κύρια κατηγορία b.setAttribute('aria-selected', i===sel.selectedIndex);
     b.onclick = e=>{ e.stopPropagation(); sel.selectedIndex=i; sel.dispatchEvent(new Event('change')); box.remove(); };
     list.appendChild(b);
   });
